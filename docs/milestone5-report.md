@@ -4,8 +4,8 @@
 
 Implemented from qualified Milestone 4 commit
 `d97d33eba1282e9409f3c3db9b5720c4b2066019`. Local Linux verification and
-sandboxed Chrome tests passed. Native qualification evidence is recorded below.
-No release is asserted.
+sandboxed Chrome tests passed. Native qualification evidence is recorded in
+the final section. No release is asserted.
 
 ## Implementation and acceptance evidence
 
@@ -134,8 +134,8 @@ with CGO disabled. The cross-compiled tests were not executed natively.
 
 ## Outstanding
 
-- Run native CI and sandbox-capable browser tests on Windows and macOS,
-  including profile permissions and process cleanup.
+- At audit time native CI and browser tests on Windows and macOS remained
+  outstanding. See the final native qualification section for subsequent results.
 - Strict OS-level network and memory isolation is not provided by CDP or
   browser flags. Use external controls where required.
 - Lightweight engine adoption needs broader compatibility, security and
@@ -149,7 +149,7 @@ with CGO disabled. The cross-compiled tests were not executed natively.
 The audit inspected the working-tree implementation, shared transport and policy,
 public API, CLI, tests, fixtures, dependencies and benchmark scripts. It used
 local servers and an actual sandboxed Chrome installation. No commits were
-created. The earlier measurements above remain historical evidence.
+created during the independent audit. The earlier measurements above remain historical evidence.
 
 ### Findings and corrections
 
@@ -209,8 +209,8 @@ reduce exposure without bounding every internal browser allocation.
 
 Milestone 5 is locally verified for the exercised Linux paths. The resource
 classification gap and absence of hard OS isolation are explicit limitations.
-Native browser qualification on Windows and macOS remains outstanding.
-No native CI qualification is inferred from cross-compilation.
+At audit time native browser qualification on Windows and macOS remained
+outstanding. No native CI qualification was inferred from cross-compilation.
 
 ### Additional benchmark evidence
 
@@ -259,4 +259,74 @@ Ten-second fuzz smoke runs passed for `FuzzStaticBrowserSnapshot`,
 `FuzzValidateURL` and `FuzzHTMLPipeline`. Windows and macOS amd64/arm64
 builds and test binaries compiled with CGO disabled. The foreign test binaries
 were not executed. `git diff --check` passed. This is local verification
-evidence, with no native Windows/macOS CI qualification asserted.
+evidence. Native CI results are recorded separately below.
+
+## Native qualification
+
+The audited implementation was committed as
+`591d6f727eaa5af3af48de700176b9a85b7f9a11`.
+The final production correction is
+`070c18fc8a0ec173e8f606c459a489ffb79aa79d`.
+The qualification harness and test revisions are included in
+`418c77b9c6d03bd525b767887707a060a01389ac`.
+
+[Native CI run for 418c77b](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50887978882)
+passed all eight jobs on the exact SHA above.
+
+| Native job | Result |
+|---|---|
+| Ubuntu formatting, module verification, vet, build, full tests | Pass |
+| Windows formatting, module verification, vet, build, full tests | Pass |
+| macOS Intel formatting, module verification, vet, build, full tests | Pass |
+| Ubuntu race tests | Pass |
+| Ubuntu vulnerability scan | Pass |
+| Ubuntu sandboxed Chrome 159.0.8154.58 | Pass |
+| Windows sandboxed Chrome 159.0.8154.59 | Pass |
+| macOS Intel sandboxed Chrome 159.0.8154.59 | Pass |
+
+The browser jobs ran the Chromium tests without skips, including navigation,
+actions, security boundaries, isolation, screenshots, accessibility and
+persistent profiles. Linux also checked process exit. Each platform reported
+one encrypted persistent cookie and zero plaintext cookie values in the test
+profile database. macOS used a disposable unlocked keychain with a random
+Chrome Safe Storage key, removed after testing. Production browser safeguards
+and OS credential-store defaults remain enabled.
+
+### Corrections during qualification
+
+[Initial run](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50884838129)
+exposed persistent-cookie loss on Ubuntu and Windows and a macOS module
+download timeout. Shutdown now closes Chromium gracefully on explicit close
+and lifetime cancellation. Tests verify cookies before and after restart and
+cancellation. Module downloads in the browser job have bounded retries.
+
+[Second run](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50886100359)
+passed browser tests on Ubuntu and Windows. macOS still failed persistence.
+[Third run](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50886872863)
+showed no cookie rows on the macOS runner and then passed macOS after a
+disposable keychain was provisioned. Windows hit a test startup deadline.
+The final run serialized browser package tests and increased test-only
+startup guards. Test assertions and production limits were retained.
+
+### Acceptance and limitations
+
+The required native CI jobs and actual Chromium tests pass for the
+qualification commit. The earlier independent audit and local fuzz results
+remain recorded above. The final documentation commit is verified in its own
+CI run. Native coverage is limited to the runner architectures shown here,
+including Intel macOS.
+
+The security boundaries retain the limitations described in the audit.
+CDP and proxy controls do not guarantee OS-level network or memory isolation.
+Analytics sent as ordinary scripts or fetches cannot be reliably classified.
+POST approval binds the destination and tab for one request, while page
+JavaScript can choose the body. Persistent profiles require trusted permissions
+and a functioning OS credential store. Windows ACL configuration remains an
+operator responsibility. Lightweight engines remain provisional, and the
+Milestone 3 PDF resource-exhaustion limitation remains in force.
+
+The report's own commit SHA cannot be embedded in that same commit without
+changing it. Obtain the exact final report commit with
+`git log -1 --format=%H -- docs/milestone5-report.md`; its pushed CI result is
+listed on the qualification branch's
+[workflow runs](https://github.com/ZianConradie/FeatherBrowser/actions/workflows/ci.yml?query=branch%3Acodex%2Fmilestone-5-qualification).
