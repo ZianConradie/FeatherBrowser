@@ -106,8 +106,26 @@ jobs:
           if (-not $chrome) { throw "Sandbox-capable Chrome is required for native qualification" }
           "FEATHERBROWSER_TEST_CHROMIUM=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           (Get-Item -LiteralPath $chrome).VersionInfo.ProductVersion
+      - name: Prepare isolated macOS test keychain
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          keychain="$RUNNER_TEMP/featherbrowser-test.keychain-db"
+          password="$(openssl rand -base64 32)"
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
       - name: Run sandboxed Chromium tests
         run: go test -count=1 -v -timeout=15m -run '^TestChromium' ./internal/browser ./pkg/featherbrowser
+      - name: Remove macOS test keychain
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          keychain="$RUNNER_TEMP/featherbrowser-test.keychain-db"
+          if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi
 
   vulnerabilities:
     name: vulnerabilities (ubuntu-latest)

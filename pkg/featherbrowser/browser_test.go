@@ -2,11 +2,13 @@ package featherbrowser_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -157,6 +159,23 @@ func TestChromiumPersistentProfile(t *testing.T) {
 	}
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
+	}
+	// Report only counts and flags to diagnose platform-specific persistence
+	// failures. Never log cookie names, values or encryption material.
+	for _, relative := range []string{"Default/Network/Cookies", "Default/Cookies"} {
+		path := filepath.Join(profile, filepath.FromSlash(relative))
+		if _, err := os.Stat(path); err != nil {
+			continue
+		}
+		db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?mode=ro")
+		if err != nil {
+			t.Logf("cookie database unavailable: %v", err)
+			continue
+		}
+		var total, persistent, encrypted, plaintext int
+		err = db.QueryRow("SELECT count(*), coalesce(sum(is_persistent != 0),0), coalesce(sum(length(encrypted_value) > 0),0), coalesce(sum(length(value) > 0),0) FROM cookies").Scan(&total, &persistent, &encrypted, &plaintext)
+		_ = db.Close()
+		t.Logf("cookie database counts total=%d persistent=%d encrypted=%d plaintext=%d query_error=%v", total, persistent, encrypted, plaintext, err)
 	}
 	lifetime, end := context.WithCancel(ctx)
 	defer end()
