@@ -1,0 +1,3 @@
+# Normalize text files to LF in the working tree on every platform (including
+# Windows) so gofmt checks and source hygiene tests are consistent in CI.
+* text=auto eol=lf
