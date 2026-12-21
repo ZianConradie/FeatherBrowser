@@ -31,7 +31,7 @@ The intended interface priority is CLI → Go library → localhost HTTP API →
 
 **Milestone 2 — Search: implemented and natively qualified.** Search is functional through the CLI and typed Go library with six keyless providers, adaptive selection, ranking, deduplication, attribution and a bounded cache. Implementation commit `c480c20` passed all five jobs in [CI run 50794582743](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50794582743).
 
-**Milestone 3 — Extraction: implemented in the working tree, awaiting native CI qualification.** The CLI and Go library support structured extraction and conversion with character budgets, pagination and source attribution. See the [qualification report](docs/milestone3-report.md) for evidence and limitations. Browsing and crawling remain unimplemented.
+**Milestone 3 — Extraction: native CI passed.** The CLI and Go library support structured extraction and conversion with character budgets, pagination and source attribution. Implementation commit `d91cdaff` passed [native CI](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873). See the [qualification report](docs/milestone3-report.md) for evidence and the PDF resource-exhaustion limitation. Browsing and crawling remain unimplemented.
 
 ```sh
 featherbrowser search "golang context cancellation"

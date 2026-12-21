@@ -2,11 +2,11 @@
 
 Date: 2026-12-21
 Base commit: `9ef4eda20230eeb5a0438e0b010235a5d0d01d64`
-Status: **Implemented and locally reviewed. Native qualification outstanding.**
+Status: **Implementation passed native CI. PDF resource-exhaustion risk remains documented.**
 
-The Milestone 3 implementation and this audit are uncommitted working-tree
-changes. No native CI run has tested this tree. No commit, push, tag or release
-was made during qualification.
+The implementation and audit were committed on the qualification branch as
+`d91cdaff9f36e11449231a9496fd03401be1afde`. All five native CI jobs passed
+for that SHA. The final documentation commit is verified separately by CI.
 
 ## Implementation
 
@@ -37,8 +37,8 @@ The [roadmap](../ROADMAP.md) defines the acceptance gate.
   includes an omission marker, shortened if necessary.
 - Corrected the benchmark module's Go minimum and the verification script's
   formatting check. Updated benchmark JSON validation to use the JSON parser.
-- The previous report incorrectly claimed native qualification for this dirty
-  tree. The native runs below cover earlier commits only.
+- Earlier reports incorrectly attributed native qualification to uncommitted
+  changes. The CI table identifies the exact commits actually tested.
 
 ## Go and dependencies
 
@@ -91,12 +91,13 @@ or quality superiority is claimed.
 
 | Run | SHA | Ubuntu | Windows | macOS | Race | Vulnerabilities |
 |---|---|---|---|---|---|---|
+| [50823998873](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873) | d91cdaff9f36e11449231a9496fd03401be1afde | pass | pass | pass | pass | pass |
 | [50794819250](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50794819250) | 9ef4eda20230eeb5a0438e0b010235a5d0d01d64 | pass | pass | pass | pass | pass |
 | [50794582743](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50794582743) | c480c20f5f81fbb68b19ae233d5dd186cc28893a | pass | pass | pass | pass | pass |
 
-Inspected the actual run jobs using `gh run view`. Neither run included the
-uncommitted Milestone 3 implementation or audit corrections. Cross-compilation
-below is supplemental and does not qualify native execution.
+Inspected the actual run jobs using `gh run view`. Run 50823998873 was triggered
+by a push of the implementation SHA shown above. The two older runs cover
+previous commits only. Cross-compilation is supplemental to native execution.
 
 ## PDF security assessment
 
@@ -226,17 +227,15 @@ network latency or regression threshold is established.
 
 **Implemented** — extraction is available through the CLI and Go API.
 
-**Locally verified** — the checks above passed on Linux. The PDF library's
-intermediate expansion and synchronous calls remain an unresolved resource
-bound. The local checks do not establish a hard limit on those internals.
+**Locally verified** — the checks above passed on Linux.
 
-**Natively CI-qualified** — only the earlier commits in the CI table passed.
-The current changes have no native qualification.
+**Native CI** — implementation commit `d91cdaff9f36e11449231a9496fd03401be1afde`
+passed Ubuntu, Windows, macOS, race and vulnerability jobs in
+[run 50823998873](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873).
+The subsequent documentation-only commit receives its own push CI run.
 
-**Outstanding** — decide whether the residual PDF risk is acceptable for the
-intended deployment or require an isolated worker or bounded replacement.
-Obtain successful Ubuntu, Windows, macOS, race
-and vulnerability jobs for the final implementation SHA. A new CI run
-requires an authorized commit and push or equivalent authorized CI submission.
-No such action was taken. Native CI can proceed as platform evidence, but
-cannot resolve the PDF resource-bound gate. Milestone 3 remains unqualified.
+**Residual security limitation** — PDF parsing can exhaust process resources
+inside the dependency. Hard resource isolation is not guaranteed. Native CI
+does not establish a hard resource bound. Deployments handling untrusted PDFs
+need external isolation or must avoid in-process PDF parsing. A bounded parser
+or cross-platform isolated worker remains a future security decision.
