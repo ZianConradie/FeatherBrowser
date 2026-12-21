@@ -33,7 +33,7 @@ The intended interface priority is CLI → Go library → localhost HTTP API →
 
 **Milestone 3 — Extraction: native CI passed.** The CLI and Go library support structured extraction and conversion with character budgets, pagination and source attribution. Implementation commit `d91cdaff` passed [native CI](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873). See the [qualification report](docs/milestone3-report.md) for evidence and the PDF resource-exhaustion limitation. Browsing and crawling remain unimplemented.
 
-**Milestone 4 — Storage: implemented and locally verified.** Shared persistent or client-local caching, document revisions, local search, recall and offline retrieval are available. Native CI qualification for these changes remains outstanding. See the [storage report](docs/milestone4-report.md).
+**Milestone 4 — Storage: native storage CI passed.** Shared persistent or client-local caching, document revisions, local search, recall and offline retrieval are available. Browser-originated offline enforcement remains unverified until a browser engine exists. See the [storage report](docs/milestone4-report.md).
 
 ```sh
 featherbrowser search "golang context cancellation"

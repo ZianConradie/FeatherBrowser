@@ -4,7 +4,7 @@
 
 Implementation independently audited and locally verified on the working tree based on
 `6a77faf8892a902beeb796e144080270e84fde72`. The qualification branch contains the audited changes.
-Native CI qualification of this working tree remains outstanding. The browser-originated offline criterion cannot be exercised with a real engine until browsing exists. See the independent audit below. No browser,
+Native storage CI passed on the commit identified below. The browser-originated offline criterion cannot be exercised with a real engine until browsing exists. See the independent audit below. No browser,
 crawler, HTTP server or MCP implementation was added.
 
 ## Implementation and acceptance evidence
@@ -154,8 +154,8 @@ no vulnerabilities. Windows amd64 and macOS arm64 builds and test-binary
 compilation passed. The cross-compiled tests were not executed.
 
 The storage behavior is locally verified with the corrections above.
-Native Linux, Windows and macOS CI qualification for the final changes is
-outstanding. The browser-originated offline test remains outstanding because
+Native Linux, Windows and macOS CI passed for the corrected implementation as
+recorded below. The browser-originated offline test remains outstanding because
 the browser is a stub. No actual browser traffic can occur in this milestone,
 but enforcement by a future engine has not been demonstrated. Therefore the
 full native qualification gate cannot yet be declared satisfied.
@@ -201,10 +201,33 @@ Native ACL enforcement has not been automated or verified on Windows.
 
 ## Qualification evidence
 
-Native CI is pending for the implementation commit. The final documentation
-commit will record the implementation SHA and its CI results. Its own SHA and
-run URL are reported separately after the push because a commit cannot
-contain its own SHA. Browser-specific acceptance remains deferred.
+Implementation commit `be4e2700052917a790093ddb548b47475f2d5e9c` includes the
+Windows LRU correction. The initial Windows test exposed equal clock timestamps
+and incorrect eviction. Access order now advances transactionally in SQLite,
+with a regression test for equal and backward clocks. The subsequent CI-only
+commit `970497b24a87cd77865a9f0e8f132bc409e54a3d` selects the native Intel
+macOS runner after the default macOS jobs remained queued.
+
+[Native CI run 50837392949](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50837392949)
+tested `970497b24a87cd77865a9f0e8f132bc409e54a3d`, including the complete
+implementation. Ubuntu, Windows, macOS 15 Intel, Ubuntu race detection and
+Ubuntu vulnerability scanning all passed. The corrected code also passed
+local module verification, vet, build, uncached tests and race tests.
+
+The final documentation commit is the commit containing this evidence.
+Its exact SHA can be retrieved with
+`git log -1 --format=%H -- docs/milestone4-report.md`. Its native run is
+available through the [qualification branch CI history](https://github.com/ZianConradie/FeatherBrowser/actions/workflows/ci.yml?query=branch%3Acodex%2Fmilestone-4-qualification).
+The run must pass on that exact commit before qualification is complete.
+
+Acceptance status follows the evidence table above. Persistence and isolation,
+shared caching, HTTP validation, revisions and diff, local search, quota,
+expiry, LRU, clear and comparative storage and licensing review passed.
+Offline cache retrieval and stale indication passed for implemented clients.
+Browser-originated zero-network enforcement remains unverified until a real
+browser engine exists. Full roadmap acceptance therefore remains conditional
+on that deferred criterion. Windows ACL enforcement requires operator setup
+and has not been demonstrated automatically.
 
 ## Repository hygiene
 
