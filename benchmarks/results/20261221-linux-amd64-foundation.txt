@@ -1,0 +1,12 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/benchmarks
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkConfigDefaultsValidate-8           	171405676	         6.814 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	   88753	     12945 ns/op	    7056 B/op	      94 allocs/op
+BenchmarkConfigJSONMarshal-8                	  552090	      2231 ns/op	     696 B/op	      10 allocs/op
+BenchmarkValidateURL-8                      	 2698063	       434.5 ns/op	     288 B/op	       2 allocs/op
+BenchmarkIsBlockedIP-8                      	 3573414	       311.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLocalHTTPGet-8                     	   16418	     82114 ns/op	    9274 B/op	      96 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/benchmarks	11.543s

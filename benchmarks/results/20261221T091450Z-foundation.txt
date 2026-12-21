@@ -1,0 +1,36 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/benchmarks
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkConfigDefaultsValidate-8           	187771848	         6.381 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigDefaultsValidate-8           	188984665	         6.202 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigDefaultsValidate-8           	186715930	         6.269 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigDefaultsValidate-8           	192025896	         6.348 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigDefaultsValidate-8           	192165818	         6.289 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	   94256	     12291 ns/op	    7056 B/op	      94 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	   96025	     12224 ns/op	    7056 B/op	      94 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	   93001	     12273 ns/op	    7056 B/op	      94 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	  101396	     12206 ns/op	    7056 B/op	      94 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	  101616	     11886 ns/op	    7056 B/op	      94 allocs/op
+BenchmarkConfigJSONMarshal-8                	  587227	      2039 ns/op	     696 B/op	      10 allocs/op
+BenchmarkConfigJSONMarshal-8                	  559880	      2075 ns/op	     696 B/op	      10 allocs/op
+BenchmarkConfigJSONMarshal-8                	  592531	      2016 ns/op	     696 B/op	      10 allocs/op
+BenchmarkConfigJSONMarshal-8                	  515761	      2079 ns/op	     696 B/op	      10 allocs/op
+BenchmarkConfigJSONMarshal-8                	  615866	      2062 ns/op	     696 B/op	      10 allocs/op
+BenchmarkValidateURL-8                      	 2926839	       404.1 ns/op	     288 B/op	       2 allocs/op
+BenchmarkValidateURL-8                      	 2981691	       405.9 ns/op	     288 B/op	       2 allocs/op
+BenchmarkValidateURL-8                      	 2893855	       412.8 ns/op	     288 B/op	       2 allocs/op
+BenchmarkValidateURL-8                      	 2970486	       399.0 ns/op	     288 B/op	       2 allocs/op
+BenchmarkValidateURL-8                      	 2910399	       401.8 ns/op	     288 B/op	       2 allocs/op
+BenchmarkIsBlockedIP-8                      	 2780563	       429.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIsBlockedIP-8                      	 2853092	       422.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIsBlockedIP-8                      	 2884720	       430.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIsBlockedIP-8                      	 2803160	       424.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIsBlockedIP-8                      	 2824386	       429.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLocalHTTPGet-8                     	   17551	     66813 ns/op	    8949 B/op	      95 allocs/op
+BenchmarkLocalHTTPGet-8                     	   17762	     68510 ns/op	    8925 B/op	      95 allocs/op
+BenchmarkLocalHTTPGet-8                     	   17721	     65221 ns/op	    8939 B/op	      95 allocs/op
+BenchmarkLocalHTTPGet-8                     	   17841	     68058 ns/op	    8916 B/op	      95 allocs/op
+BenchmarkLocalHTTPGet-8                     	   17930	     67616 ns/op	    8944 B/op	      95 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/benchmarks	48.270s

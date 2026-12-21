@@ -1,0 +1,14 @@
+date_utc=2026-12-21T09:14:50Z
+commit=b4d417e2f34c0682daf3af48e54244736321d661
+working_tree=dirty
+go_version=go version go1.27.5-X:nodwarf5 linux/amd64
+goos=linux
+goarch=amd64
+goflags=
+goamd64=v1
+cgo_enabled=1
+gomaxprocs=
+Linux zian-laptop 7.3.8-arch1-1 #1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:27 +0000 x86_64 GNU/Linux
+CPU(s):                                  8
+Model name:                              13th Gen Intel(R) Core(TM) i3-1315U
+CPU(s) scaling MHz:                      56%

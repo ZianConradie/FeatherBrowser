@@ -1,0 +1,5 @@
+[network]
+timeout = "5s"
+
+[cache]
+ttl = "2h"
