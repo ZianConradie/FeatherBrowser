@@ -31,7 +31,7 @@ The intended interface priority is CLI → Go library → localhost HTTP API →
 
 **Milestone 2 — Search: implemented and natively qualified.** Search is functional through the CLI and typed Go library with six keyless providers, adaptive selection, ranking, deduplication, attribution and a bounded cache. Implementation commit `c480c20` passed all five jobs in [CI run 50794582743](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50794582743).
 
-**Milestone 3 — Extraction: native CI passed.** The CLI and Go library support structured extraction and conversion with character budgets, pagination and source attribution. Implementation commit `d91cdaff` passed [native CI](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873). See the [qualification report](docs/milestone3-report.md) for evidence and the PDF resource-exhaustion limitation. Crawling remains unimplemented.
+**Milestone 3 — Extraction: native CI passed.** The CLI and Go library support structured extraction and conversion with character budgets, pagination and source attribution. Implementation commit `d91cdaff` passed [native CI](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873). See the [qualification report](docs/milestone3-report.md) for evidence and the PDF resource-exhaustion limitation.
 
 **Milestone 4 — Storage: native storage CI passed.** Shared persistent or client-local caching, document revisions, local search, recall and offline retrieval are available. Browser sessions enforce offline mode through the HTTP cache or by refusing Chromium startup. See the [storage report](docs/milestone4-report.md).
 
@@ -39,6 +39,12 @@ The intended interface priority is CLI → Go library → localhost HTTP API →
 optional Chromium sessions are available through the CLI and Go API.
 Native Windows and macOS browser qualification remains outstanding. See the
 [Milestone 5 report](docs/milestone5-report.md).
+
+**Milestone 6 — Crawling: locally implemented and verified.** Scoped,
+robots-aware crawls support bounded scheduling, sitemap discovery, local
+recall and background control. See the [crawl guide](docs/crawl-usage.md) and
+[verification report](docs/milestone6-report.md). Native CI qualification
+remains outstanding.
 
 
 ```sh

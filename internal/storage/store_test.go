@@ -646,3 +646,28 @@ func TestVersionOneMigrationFailureRollsBack(t *testing.T) {
 		t.Fatalf("%d %v", n, err)
 	}
 }
+
+func TestForgetRestrictedAfterGenerationChanged(t *testing.T) {
+	s := testStore(t, testOptions(""))
+	ctx := context.Background()
+	gen, e := s.Generation(ctx)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = s.PutIfCurrent(ctx, Record{Kind: "document", Key: "doc", Revision: "rev", Data: []byte("payload"), Text: "text"}, gen); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.Clear(ctx, true); e != nil {
+		t.Fatal(e)
+	}
+	current, e := s.ForgetRestricted(ctx, nil, []string{"doc"}, gen)
+	if e != nil || current {
+		t.Fatalf("current=%v error=%v", current, e)
+	}
+	if _, e = s.Get(ctx, "document", "doc", "rev", true); !errors.Is(e, ErrNotFound) {
+		t.Fatalf("document survived revocation: %v", e)
+	}
+	if e = s.PutIfCurrent(ctx, Record{Kind: "document", Key: "doc", Revision: "rev", Data: []byte("old")}, gen); !errors.Is(e, ErrSuperseded) {
+		t.Fatalf("stale write: %v", e)
+	}
+}

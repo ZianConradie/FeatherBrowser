@@ -1,9 +1,8 @@
 # Architecture
 
-Milestones 1–5 provide the shared foundation, search, extraction, local
-storage and browsing. See [Milestone 4 evidence](milestone4-report.md) and
-[Milestone 3 limitations](milestone3-report.md). Crawling,
-HTTP and MCP remain future capabilities.
+Milestones 1–6 provide the shared foundation, search, extraction, local
+storage, browsing and crawling. See [Milestone 4 evidence](milestone4-report.md) and
+[Milestone 3 limitations](milestone3-report.md). HTTP and MCP remain future capabilities.
 
 ## Module layout
 
@@ -18,7 +17,7 @@ FeatherBrowser/
 │   ├── extract/              # Staged extraction/conversion pipeline, format parsers, strategies, renderers
 │   ├── storage/              # Transactional SQLite cache, revisions and local FTS
 │   ├── browser/              # HTTP and Chromium browser sessions
-│   ├── crawl/                # Skeleton for Milestone 6
+│   ├── crawl/                # Bounded crawling and scheduling
 │   └── optimize/             # Skeleton for later character optimization work
 ├── pkg/featherbrowser/       # Public typed, context-aware Go library
 ├── benchmarks/               # Local deterministic foundation benchmarks
@@ -271,7 +270,7 @@ extraction, and PDF parser resource isolation is not guaranteed.
 ## Interfaces
 
 - CLI: `featherbrowser search`, `extract`, `cache`, `config`, `doctor`, `version` are
-  functional; `browse`, `crawl`, `session`, `serve`, `mcp` remain
+  functional, including browse, session and crawl. Serve and MCP remain
   explicit `NOT_IMPLEMENTED` stubs.
   Search flags: `--mode`, `--providers`, `--category`, `--depth`,
   `--max-results`, `--force-refresh`, `--attribution`, `--json` plus common
@@ -297,7 +296,7 @@ extraction, and PDF parser resource isolation is not guaranteed.
   `ExtractOmission`, `ExtractDiagnostics`, mode/format constants and
   `Client.Extract(ctx, request)` using the same pipeline and shared network
   client. Browse exposes typed sessions and operations through the same
-  browser core as the CLI. Crawl remains a future capability.
+  browser core as the CLI. Crawl uses the same shared core through typed jobs.
   See `docs/go-api-reference.md`.
 - Structured errors expose JSON fields `error` (stable code), `message` and
   `retryable`, and unwrap causes. Current codes include `INVALID_ARGUMENT`,
@@ -352,7 +351,7 @@ and its SQLite sidecars aside.
 
 ## Intentionally not implemented yet
 
-Crawling, HTTP API, MCP, proxy support, persistent adaptive
+HTTP API, MCP, proxy support, persistent adaptive
 statistics, image/video search providers, OCR and legacy binary Office
 formats remain future work. PDF parsing retains the resource-exhaustion
 limitation documented in [Milestone 3](milestone3-report.md).
@@ -372,3 +371,25 @@ These controls do not constitute an OS network sandbox. Browser bugs,
 unintercepted protocols and future Chromium changes may require external
 process-level egress controls. See the [browser guide](browser-usage.md) for
 session, authorization and resource boundaries.
+
+## Crawling
+
+The crawl core owns a cancellable job, a bounded frontier, normalized visited
+URLs, per-origin robots policies and pacing, request/byte budgets, and a compact
+provenance index. BFS and relevance use bounded concurrent batches. DFS
+dispatches one page at a time so descendants are discovered before siblings.
+Relevance uses the supplied query and link labels without query rewriting.
+
+Every HTTP redirect and browser-originated request goes through the crawl
+scope/robots gate and the shared network client. The latter validates resolved
+addresses at connection time. Robots retrieval is restricted to the same
+origin. A separately installed Chromium is optional and uses a new isolated
+session per page. The browser broker rejects non-GET traffic. These controls
+are application-level and do not guarantee OS-level isolation.
+
+Sitemaps are bounded XML documents, with DTDs rejected. Canonical hints are
+recorded without trusting them to replace distinct content. Identical response
+bodies are deduplicated after retrieval. Extraction and indexing use the
+existing pipeline and storage generation checks. Private and noindex responses
+are not indexed. Jobs are held in memory and pause/resume within the process.
+See [crawl usage](crawl-usage.md) for limits and interface examples.

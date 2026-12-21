@@ -1,9 +1,9 @@
 # CLI reference
 
-Status: Milestone 5 implementation. `browse` and `session` are functional
-alongside search, extract, cache, config, doctor and version. Crawl, serve
-and MCP remain stubs. See the [browser guide](browser-usage.md) for commands
-and JSON-lines sessions. Help is available through `--help`.
+Status: Milestone 6 implementation. Browse, session and crawl are functional
+alongside search, extract, cache, config, doctor and version. Serve and MCP
+remain stubs. See the [crawl guide](crawl-usage.md) and
+[browser guide](browser-usage.md) for commands and JSON-lines sessions. Help is available through `--help`.
 
 ## Global conventions
 
@@ -130,7 +130,7 @@ Prints `featherbrowser <version>`.
 
 ## Not implemented
 
-`browse`, `crawl`, `session`, `serve` and `mcp` return structured
+`serve` and `mcp` return structured
 `NOT_IMPLEMENTED` (exit code 3). No HTTP API/MCP interfaces exist yet.
 
 ## Cache

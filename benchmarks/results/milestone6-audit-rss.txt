@@ -1,0 +1,7 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/crawl
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkCrawlLocal-8   	    1720	    616096 ns/op	   90585 B/op	     775 allocs/op
+PASS
+Sampled process VmHWM maximum: 24504 KiB

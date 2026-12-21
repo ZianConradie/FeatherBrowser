@@ -569,21 +569,45 @@ func (s *Store) MarkCurrent(ctx context.Context, key, revision string, at time.T
 // ForgetHTTP removes an HTTP cache entry and associated document revisions
 // atomically when an origin withdraws permission to cache them.
 func (s *Store) ForgetHTTP(ctx context.Context, key string, documentIDs []string) error {
+	_, err := s.forgetHTTP(ctx, []string{key}, documentIDs, nil)
+	return err
+}
+
+// ForgetRestricted revokes stored responses even when another operation has
+// advanced the generation. The return value reports whether the caller may
+// advance its own generation after this transaction.
+func (s *Store) ForgetRestricted(ctx context.Context, keys, documentIDs []string, generation int64) (bool, error) {
+	return s.forgetHTTP(ctx, keys, documentIDs, &generation)
+}
+func (s *Store) forgetHTTP(ctx context.Context, keys, documentIDs []string, generation *int64) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, "UPDATE storage_state SET generation=generation+1 WHERE id=1"); err != nil {
-		return err
+	current := true
+	if generation != nil {
+		var actual int64
+		if err = tx.QueryRowContext(ctx, "SELECT generation FROM storage_state WHERE id=1").Scan(&actual); err != nil {
+			return false, err
+		}
+		current = actual == *generation
 	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM entries WHERE kind='http' AND key=?", key); err != nil {
-		return err
+	if _, err = tx.ExecContext(ctx, "UPDATE storage_state SET generation=generation+1 WHERE id=1"); err != nil {
+		return false, err
+	}
+	for _, key := range keys {
+		if _, err = tx.ExecContext(ctx, "DELETE FROM entries WHERE kind='http' AND key=?", key); err != nil {
+			return false, err
+		}
 	}
 	for _, id := range documentIDs {
 		if _, err = tx.ExecContext(ctx, "DELETE FROM entries WHERE kind='document' AND key=?", id); err != nil {
-			return err
+			return false, err
 		}
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return false, err
+	}
+	return current, nil
 }

@@ -216,26 +216,6 @@ type BrowseResponse struct {
 	Page     BrowserSnapshot `json:"page"`
 }
 
-// CrawlRequest is the typed input for Crawl.
-type CrawlRequest struct {
-	URL      string `json:"url"`
-	Scope    string `json:"scope,omitempty"`
-	Query    string `json:"query,omitempty"`
-	MaxPages int    `json:"max_pages,omitempty"`
-}
-
-// CrawlPage is one entry in a crawl index.
-type CrawlPage struct {
-	URL   string `json:"url"`
-	Title string `json:"title,omitempty"`
-	Chars int    `json:"chars,omitempty"`
-}
-
-// CrawlResponse is the typed output for Crawl.
-type CrawlResponse struct {
-	Index []CrawlPage `json:"index"`
-}
-
 // DoctorCheck is one diagnostic result.
 type DoctorCheck struct {
 	Name   string `json:"name"`
@@ -253,6 +233,7 @@ type DoctorReport struct {
 type Client struct {
 	browserMu    sync.Mutex
 	browsers     map[*BrowserSession]struct{}
+	crawls       map[*CrawlJob]struct{}
 	closed       bool
 	cfg          Config
 	network      *network.Client
@@ -333,11 +314,21 @@ func (c *Client) Close() error {
 	var errs []error
 	c.browserMu.Lock()
 	c.closed = true
+	jobs := make([]*CrawlJob, 0, len(c.crawls))
+	for job := range c.crawls {
+		jobs = append(jobs, job)
+	}
 	sessions := make([]*BrowserSession, 0, len(c.browsers))
 	for s := range c.browsers {
 		sessions = append(sessions, s)
 	}
 	c.browserMu.Unlock()
+	for _, job := range jobs {
+		job.Cancel()
+	}
+	for _, job := range jobs {
+		_, _ = job.Wait(context.Background())
+	}
 	for _, s := range sessions {
 		errs = append(errs, s.Close())
 	}
@@ -404,7 +395,7 @@ func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 			{Name: "extraction", Status: "available", Detail: "HTML, text, Markdown, JSON, XML, CSV, PDF, DOCX, PPTX; Markdown/plain/JSON/HTML output"},
 			{Name: "local storage", Status: storageStatus, Detail: storageDetail},
 			{Name: "browsing", Status: "available", Detail: "HTTP tier available; Chromium requires an installed sandbox-capable executable"},
-			{Name: "crawling", Status: "not_implemented", Detail: "planned for Milestone 6"},
+			{Name: "crawling", Status: "available", Detail: "bounded local crawl jobs"},
 			{Name: "HTTP API and MCP", Status: "not_implemented", Detail: "planned for Milestone 7"},
 		},
 	}, nil
@@ -567,14 +558,6 @@ func (c *Client) Browse(ctx context.Context, request BrowseRequest) (BrowseRespo
 		}
 	}
 	return BrowseResponse{URL: page.URL, Snapshot: page.Text, Page: page}, nil
-}
-
-// Crawl is the typed crawling entry point. It is a skeleton in Milestone 1.
-func (c *Client) Crawl(ctx context.Context, request CrawlRequest) (CrawlResponse, error) {
-	if err := validateContext(ctx); err != nil {
-		return CrawlResponse{}, err
-	}
-	return CrawlResponse{}, ErrNotImplemented
 }
 
 func validateContext(ctx context.Context) error {

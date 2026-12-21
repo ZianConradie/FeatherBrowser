@@ -1,3 +1,2 @@
-// Package crawl is reserved for FeatherBrowser's crawling capability
-// (Milestone 6). It is intentionally empty in Milestone 1.
+// Package crawl implements bounded, policy-aware crawling.
 package crawl

@@ -1,0 +1,120 @@
+Milestone 6 independent audit, 2026-12-21
+go version go1.27.5-X:nodwarf5 linux/amd64
+
+=== gofmt (exit 0) ===
+
+=== mod (exit 0) ===
+all modules verified
+
+=== vet (exit 0) ===
+
+=== build (exit 0) ===
+
+=== test (exit 0) ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.942s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.062s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.041s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.458s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.926s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.406s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.870s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.163s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.789s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.664s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.398s
+
+=== race (exit 0) ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	8.732s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	1.209s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	1.163s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	1.664s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	5.382s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	3.001s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	6.255s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	1.622s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	6.251s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	7.128s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	4.897s
+
+=== windows (exit 0) ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	0.003s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.002s
+
+=== macos (exit 0) ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	0.003s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.001s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.001s
+
+=== FuzzNormalize (exit 0) ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/132 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 132/132 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 16910 (5635/sec), new interesting: 12 (total: 144)
+fuzz: elapsed: 3s, execs: 16910 (0/sec), new interesting: 12 (total: 144)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	3.080s
+
+=== FuzzRobots (exit 0) ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/71 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 71/71 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 10133 (3378/sec), new interesting: 3 (total: 74)
+fuzz: elapsed: 4s, execs: 10133 (0/sec), new interesting: 3 (total: 74)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	4.041s
+
+=== FuzzSitemap (exit 0) ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/71 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 71/71 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 11696 (3898/sec), new interesting: 15 (total: 86)
+fuzz: elapsed: 4s, execs: 11696 (0/sec), new interesting: 15 (total: 86)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	4.046s
+
+=== FuzzRobotsPath (exit 0) ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/4 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 4/4 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 9969 (3323/sec), new interesting: 24 (total: 28)
+fuzz: elapsed: 4s, execs: 9969 (0/sec), new interesting: 24 (total: 28)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	4.033s
+
+=== chromium (exit 0) ===
+=== RUN   TestChromiumCrawlGuard
+--- PASS: TestChromiumCrawlGuard (2.10s)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	2.112s
+
+=== dns-pinned (exit 0) ===
+=== RUN   TestDialPinsResolvedAddresses
+=== RUN   TestDialPinsResolvedAddresses/pin
+=== RUN   TestDialPinsResolvedAddresses/mixed
+--- PASS: TestDialPinsResolvedAddresses (0.00s)
+    --- PASS: TestDialPinsResolvedAddresses/pin (0.00s)
+    --- PASS: TestDialPinsResolvedAddresses/mixed (0.00s)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.007s
+
+=== vuln (exit 0) ===
+No vulnerabilities found.
+
+=== diff (exit 0) ===

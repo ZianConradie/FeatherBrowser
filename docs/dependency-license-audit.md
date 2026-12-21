@@ -121,3 +121,10 @@ rather than an embeddable lightweight rendering engine. The repository is MIT;
 the browser application is a separate download, with macOS and Windows
 listed and Linux on its roadmap. Its application distribution terms and
 isolation model require separate evaluation before integration.
+
+## Milestone 6 — Crawling
+
+No new modules. URL scope uses the existing `golang.org/x/net/publicsuffix`
+(v0.64.0, BSD-3-Clause), and HTML discovery uses its HTML tokenizer.
+Robots and sitemap parsing use project code and the standard library.
+Chromium remains optional and separately installed.

@@ -311,8 +311,8 @@ func (c *chromeSession) serve(p paused) {
 		fail()
 		return
 	}
-	cc := strings.ToLower(r.Headers.Get("Cache-Control"))
-	if len(r.Headers.Values("Set-Cookie")) > 0 || strings.Contains(cc, "no-store") || strings.Contains(cc, "private") || r.Headers.Get("Vary") != "" {
+	cc := strings.ToLower(strings.Join(r.Headers.Values("Cache-Control"), ","))
+	if len(r.Headers.Values("Set-Cookie")) > 0 || strings.Contains(cc, "no-store") || strings.Contains(cc, "private") || strings.Join(r.Headers.Values("Vary"), "") != "" {
 		c.sensitive.Store(true)
 	}
 	if strings.Contains(strings.ToLower(r.Headers.Get("Content-Disposition")), "attachment") {

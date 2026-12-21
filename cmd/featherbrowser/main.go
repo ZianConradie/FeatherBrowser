@@ -29,7 +29,7 @@ const (
 )
 
 var stubCommands = map[string]bool{
-	"crawl": true,
+
 	"serve": true,
 	"mcp":   true,
 }
@@ -72,6 +72,8 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 		return runCacheCommand(args[1:], stdout, stderr, lookupEnv)
 	case "extract":
 		return runExtractCommand(args[1:], stdout, stderr, lookupEnv)
+	case "crawl":
+		return runCrawlCommand(args[1:], stdout, stderr, lookupEnv)
 	case "browse", "session":
 		return runBrowserCommand(command, args[1:], stdout, stderr, lookupEnv)
 	case "config", "doctor":
@@ -147,11 +149,12 @@ Commands:
   extract   Fetch and extract structured content from a URL
   browse    Navigate a page with the HTTP or optional Chromium engine
   session   Run an isolated browser session over JSON lines
+  crawl     Crawl scoped pages or run a JSON-lines crawl session
   cache     Inspect, search and clear local storage
   config    Show effective configuration (default TOML; use --json for JSON)
   doctor    Diagnose foundation readiness and optional dependencies
   version   Show version
-  crawl, serve, mcp
+  serve, mcp
             Interface skeletons; not implemented yet
 
 Common options:

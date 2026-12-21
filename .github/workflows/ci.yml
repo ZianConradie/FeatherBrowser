@@ -39,12 +39,16 @@ jobs:
       - name: Build
         run: go build ./...
       - name: Test
-        run: go test ./...
+        run: go test -count=1 ./...
 
   race:
-    name: race (ubuntu-latest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    name: race (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -52,7 +56,7 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Race-enabled tests
-        run: go test -race ./...
+        run: go test -race -count=1 ./...
 
   chromium:
     name: chromium (${{ matrix.os }})
@@ -125,7 +129,7 @@ jobs:
           security add-generic-password -a Chrome -s "Chrome Safe Storage" \
             -w "$cookie_key" -T "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "$keychain"
       - name: Run sandboxed Chromium tests
-        run: go test -p 1 -count=1 -v -timeout=15m -run '^TestChromium' ./internal/browser ./pkg/featherbrowser
+        run: go test -p 1 -count=1 -v -timeout=15m -run '^TestChromium' ./internal/browser ./internal/crawl ./pkg/featherbrowser
       - name: Remove macOS test keychain
         if: always() && runner.os == 'macOS'
         shell: bash

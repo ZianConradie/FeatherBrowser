@@ -1,0 +1,15 @@
+2026-12-21T20:55:25Z
+go version go1.27.5-X:nodwarf5 linux/amd64
+Linux 7.3.8-arch1-1 x86_64
+CPU(s):                                  8
+Model name:                              13th Gen Intel(R) Core(TM) i3-1315U
+NUMA node0 CPU(s):                       0-7
+Command: /tmp/feather-crawl-bench.test -test.run ^$ -test.bench ^BenchmarkCrawlLocal$ -test.benchmem -test.count 3
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/crawl
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkCrawlLocal-8   	    1586	    670226 ns/op	   91528 B/op	     776 allocs/op
+BenchmarkCrawlLocal-8   	    1830	    581411 ns/op	   91568 B/op	     775 allocs/op
+BenchmarkCrawlLocal-8   	    2065	    682020 ns/op	   91544 B/op	     775 allocs/op
+PASS

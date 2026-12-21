@@ -56,6 +56,8 @@ type Request struct {
 	NoRedirect bool
 	// NoRetry prevents automatic retries even for safe methods.
 	NoRetry bool
+	// MaxBytes optionally tightens both raw and decompressed response limits.
+	MaxBytes int64
 }
 
 // Response is a bounded HTTP response. Non-2xx status codes are returned as
@@ -67,6 +69,8 @@ type Response struct {
 	Body       []byte
 	URL        string
 	Duration   time.Duration
+	// DownloadedBytes counts the larger of raw and decoded body sizes.
+	DownloadedBytes int64
 }
 
 // Client is a bounded, security-aware HTTP client.
@@ -270,28 +274,34 @@ func (c *Client) doOnce(ctx context.Context, method, target string, request Requ
 	}
 	defer resp.Body.Close()
 
-	if resp.ContentLength > c.limits.MaxResponseBytes {
-		return nil, fmt.Errorf("%w: content length %d exceeds %d", ErrResponseTooLarge, resp.ContentLength, c.limits.MaxResponseBytes)
+	rawLimit, decodedLimit := c.limits.MaxResponseBytes, c.limits.MaxDecompressedBytes
+	if request.MaxBytes > 0 {
+		rawLimit = min(rawLimit, request.MaxBytes)
+		decodedLimit = min(decodedLimit, request.MaxBytes)
 	}
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, limitPlusOne(c.limits.MaxResponseBytes)))
+	if resp.ContentLength > rawLimit {
+		return nil, fmt.Errorf("%w: content length exceeds limit", ErrResponseTooLarge)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limitPlusOne(rawLimit)))
 	if err != nil {
 		return nil, normalizeTransportError(err)
 	}
-	if int64(len(raw)) > c.limits.MaxResponseBytes {
-		return nil, fmt.Errorf("%w: maximum %d bytes", ErrResponseTooLarge, c.limits.MaxResponseBytes)
+	if int64(len(raw)) > rawLimit {
+		return nil, fmt.Errorf("%w: maximum %d bytes", ErrResponseTooLarge, rawLimit)
 	}
 
-	body, err := decodeBody(raw, resp.Header.Get("Content-Encoding"), c.limits.MaxDecompressedBytes)
+	body, err := decodeBody(raw, resp.Header.Get("Content-Encoding"), decodedLimit)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Response{
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Header.Clone(),
-		Body:       body,
-		URL:        resp.Request.URL.String(),
-		Duration:   time.Since(start),
+		StatusCode:      resp.StatusCode,
+		Headers:         resp.Header.Clone(),
+		Body:            body,
+		URL:             resp.Request.URL.String(),
+		Duration:        time.Since(start),
+		DownloadedBytes: int64(max(len(raw), len(body))),
 	}, nil
 }
 

@@ -93,8 +93,8 @@ func TestCapabilitySkeletonsAndContext(t *testing.T) {
 	if _, err := client.Browse(ctx, featherbrowser.BrowseRequest{URL: "file:///etc/passwd"}); err == nil {
 		t.Fatal("Browse accepted a local file URL")
 	}
-	if _, err := client.Crawl(ctx, featherbrowser.CrawlRequest{URL: "https://example.com"}); !errors.Is(err, featherbrowser.ErrNotImplemented) {
-		t.Fatalf("Crawl error = %v, want ErrNotImplemented", err)
+	if _, err := client.Crawl(ctx, featherbrowser.CrawlRequest{URL: "file:///etc/passwd"}); err == nil {
+		t.Fatalf("Crawl accepted invalid URL, error = %v", err)
 	}
 
 	var apiErr *featherbrowser.Error

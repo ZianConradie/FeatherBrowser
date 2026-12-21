@@ -1,14 +1,15 @@
 # Go API reference
 
-Status: Milestone 5 implementation. Import path:
+Status: Milestone 6 implementation. Import path:
 
 ```go
 import "github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser"
 ```
 
 The public package is a typed, context-aware wrapper over the shared core used
-by the CLI. Search, extraction and browsing are implemented. Crawl remains
-a stub. See the [browser guide](browser-usage.md) for session APIs.
+by the CLI. Search, extraction, browsing and crawling are implemented.
+See the [crawl guide](crawl-usage.md) and [browser guide](browser-usage.md)
+for their APIs.
 
 ## Client lifecycle and configuration
 

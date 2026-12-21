@@ -63,3 +63,10 @@ Chromium and Google Chrome are separately installed optional executables.
 Chromium includes BSD-licensed and other third-party components. Google
 Chrome distributions have separate terms. FeatherBrowser does not bundle or
 redistribute either browser.
+
+## Crawling
+
+Milestone 6 reuses the existing BSD-3-Clause `golang.org/x/net` dependency
+for HTML tokenization and public-suffix domain boundaries. Robots and sitemap
+handling use the Go standard library and project code. No dependencies were
+added for crawling. Existing license copies and attribution remain applicable.
