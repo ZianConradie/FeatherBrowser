@@ -118,6 +118,12 @@ jobs:
           security unlock-keychain -p "$password" "$keychain"
           security list-keychains -d user -s "$keychain"
           security default-keychain -d user -s "$keychain"
+          # Provision a disposable Chrome encryption key in the unlocked
+          # keychain for noninteractive hosted runners.
+          cookie_key="$(openssl rand -base64 32)"
+          echo "::add-mask::$cookie_key"
+          security add-generic-password -a Chrome -s "Chrome Safe Storage" \
+            -w "$cookie_key" -T "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "$keychain"
       - name: Run sandboxed Chromium tests
         run: go test -count=1 -v -timeout=15m -run '^TestChromium' ./internal/browser ./pkg/featherbrowser
       - name: Remove macOS test keychain
