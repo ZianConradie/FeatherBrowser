@@ -2,12 +2,17 @@
 
 Date: 2026-12-21
 Base qualified foundation commit: `48bd387`
-Status: **implemented, independently audited and locally verified on
-Linux/amd64 (Go 1.27.5).** The working tree is intentionally uncommitted; no
-commit, push, tag or release was made. `planning-transcript.txt` was not
-modified. Native Linux/Windows/macOS CI qualification and any release record
-remain pending the committed revision. This report distinguishes locally
-verified behavior from final platform qualification.
+Status: **implemented, independently audited and natively qualified on Linux,
+Windows and macOS (Go 1.27.5 toolchain for vulnerability scanning; CI test
+baseline from `go.mod`).** Implementation commit `c480c20` was pushed to `main`
+and all five required GitHub Actions jobs passed in
+[CI run 50794582743](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50794582743):
+`test (ubuntu-latest)` (23s), `test (windows-latest)` (50s),
+`test (macos-latest)` (46s), `race (ubuntu-latest)` (39s) and
+`vulnerabilities (ubuntu-latest)` (12s). No tag or release was made;
+`planning-transcript.txt` was not committed or modified.
+This report distinguishes locally verified behavior from native CI
+qualification.
 
 ## Scope delivered
 
@@ -530,9 +535,16 @@ Observed results:
   reordering; query tokens that begin with `-` require `--` or shell quoting
   standard to the parser. Full CLI/MCP/HTTP interface polish remains later
   milestone work.
-- **No native CI qualification yet for these changes.** Local Linux/amd64 checks
-  passed; the repository CI workflow continues to run tests/race/vuln on Linux,
-  Windows and macOS once these changes are committed and pushed with approval.
-- **Not modified:** `planning-transcript.txt`, existing milestone 1 baseline
-  evidence/results, and all capabilities outside Search (Extract/Browse/Crawl
-  remain `NOT_IMPLEMENTED` stubs).
+- **Native CI qualification:** implementation commit `c480c20` passed all five
+  required GitHub Actions jobs in
+  [CI run 50794582743](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50794582743):
+  Go module verification, gofmt, vet, build and tests on Ubuntu, Windows and
+  macOS; race-enabled tests on Ubuntu; and `govulncheck@v1.11.0` with Go 1.27.5
+  on Ubuntu (no vulnerabilities found). Cross-builds for Windows and macOS amd64
+  also passed locally. The documentation-only follow-up commit is verified by a
+  separate CI run reported with the qualification summary. No release
+  qualification record or tag has been created; publication remains a later
+  release step.
+- **Not modified:** `planning-transcript.txt` (remains untracked and unchanged),
+  existing milestone 1 baseline evidence/results, and all capabilities outside
+  Search (Extract/Browse/Crawl remain `NOT_IMPLEMENTED` stubs).
