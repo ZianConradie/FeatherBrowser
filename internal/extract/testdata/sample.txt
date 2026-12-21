@@ -1,0 +1,8 @@
+Feather Plain Sample
+
+This is the first paragraph of a plain text document.
+It spans two lines.
+
+This is the second paragraph with Unicode: café 中文 🚀.
+
+Final paragraph.

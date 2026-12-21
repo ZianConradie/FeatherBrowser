@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -211,11 +213,7 @@ func TestDoctorCommand(t *testing.T) {
 }
 
 func TestStubCommandsReturnStructuredNotImplemented(t *testing.T) {
-	code, _, stderr := executeCLI([]string{"extract", "https://example.com"}, nil)
-	if code != exitNotImplemented || !strings.Contains(stderr, "NOT_IMPLEMENTED") {
-		t.Fatalf("extract stub result = (%d, %q)", code, stderr)
-	}
-	code, _, stderr = executeCLI([]string{"browse", "--json", "https://example.com"}, nil)
+	code, _, stderr := executeCLI([]string{"browse", "--json", "https://example.com"}, nil)
 	if code != exitNotImplemented || !strings.Contains(stderr, `"error":"NOT_IMPLEMENTED"`) {
 		t.Fatalf("browse stub result = (%d, %q)", code, stderr)
 	}
@@ -554,5 +552,189 @@ func TestFlagParseErrorsUseJSONWhenRequested(t *testing.T) {
 	code, _, stderr = executeCLI([]string{"config", "--unknown-flag"}, nil)
 	if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") || strings.HasPrefix(stderr, "{") {
 		t.Fatalf("plain parse error result = (%d, %q)", code, stderr)
+	}
+}
+
+func extractFixtureServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/article":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(`<!doctype html><html><head><title>CLI Extraction</title></head><body>
+			<nav>Home Pricing</nav>
+			<article><h1>CLI Extraction</h1>
+			<p>First paragraph stays intact.</p>
+			<h2>Performance table</h2><p>Performance details.</p>
+			<h2>Budget section</h2><p>Character budget details.</p>
+			</article>
+			<div class="comments"><h3>Comments</h3><p>A useful comment.</p></div>
+			<div class="cookie-banner">Accept cookies</div>
+			<footer>Footer copyright</footer></body></html>`))
+		case "/missing":
+			http.Error(w, "missing", http.StatusNotFound)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func TestExtractCommandContentAndOptions(t *testing.T) {
+	server := extractFixtureServer(t)
+	url := server.URL + "/article"
+	common := []string{"--allow-private-network"}
+
+	code, stdout, stderr := executeCLI(append([]string{"extract"}, append(common, url)...), nil)
+	if code != exitOK || stderr != "" {
+		t.Fatalf("extract default = (%d, %q)", code, stderr)
+	}
+	if !strings.Contains(stdout, "# CLI Extraction") || !strings.Contains(stdout, "First paragraph stays intact.") {
+		t.Fatalf("default output missing content: %q", stdout)
+	}
+	for _, bad := range []string{"Home Pricing", "Accept cookies", "Footer copyright", "A useful comment"} {
+		if strings.Contains(stdout, bad) {
+			t.Errorf("default output should exclude %q: %q", bad, stdout)
+		}
+	}
+
+	// Flags may follow the URL; comments/navigation are opt-in overrides.
+	code, stdout, stderr = executeCLI([]string{"extract", url, "--allow-private-network", "--format", "plain", "--include-comments", "--include-navigation"}, nil)
+	if code != exitOK || stderr != "" {
+		t.Fatalf("extract overrides = (%d, %q)", code, stderr)
+	}
+	if strings.Contains(stdout, "# CLI Extraction") || strings.Contains(stdout, "Accept cookies") || strings.Contains(stdout, "Footer copyright") {
+		t.Errorf("plain/overrides output = %q", stdout)
+	}
+	if !strings.Contains(stdout, "A useful comment.") || !strings.Contains(stdout, "Pricing") {
+		t.Errorf("overrides missing comments or navigation: %q", stdout)
+	}
+
+	// Focused query + budget + JSON response envelope.
+	code, stdout, stderr = executeCLI([]string{"extract", "--json", url, "--allow-private-network", "--query", "character budget", "--max-chars", "400", "--diagnostics"}, nil)
+	if code != exitOK || stderr != "" {
+		t.Fatalf("extract focused JSON = (%d, %q)", code, stderr)
+	}
+	var response featherbrowser.ExtractResponse
+	if err := json.Unmarshal([]byte(stdout), &response); err != nil {
+		t.Fatalf("extract JSON invalid: %v\n%s", err, stdout)
+	}
+	if response.Mode != featherbrowser.ExtractModeFocused || response.Format != featherbrowser.ExtractFormatMarkdown {
+		t.Errorf("focused response mode/format = %q/%q", response.Mode, response.Format)
+	}
+	if response.CharacterSize > 400 || !response.Omitted || response.Diagnostics == nil {
+		t.Errorf("focused response = %+v", response)
+	}
+	if !strings.Contains(response.Content, "Budget section") || !strings.Contains(response.Content, "section omitted") {
+		t.Errorf("focused content = %q", response.Content)
+	}
+
+	// Section retrieval and pagination.
+	code, stdout, stderr = executeCLI([]string{"extract", "--json", url, "--allow-private-network"}, nil)
+	if code != exitOK {
+		t.Fatalf("base JSON = (%d, %q)", code, stderr)
+	}
+	response = featherbrowser.ExtractResponse{}
+	if err := json.Unmarshal([]byte(stdout), &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Sections) < 3 {
+		t.Fatalf("sections = %+v", response.Sections)
+	}
+	sectionID := response.Sections[1].ID
+	code, stdout, stderr = executeCLI([]string{"extract", "--json", url, "--allow-private-network", "--section", sectionID}, nil)
+	if code != exitOK {
+		t.Fatalf("section retrieval = (%d, %q)", code, stderr)
+	}
+	response = featherbrowser.ExtractResponse{}
+	if err := json.Unmarshal([]byte(stdout), &response); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(response.Content, "Performance table") || strings.Contains(response.Content, "# CLI Extraction") {
+		t.Errorf("section output = %q", response.Content)
+	}
+
+	code, stdout, stderr = executeCLI([]string{"extract", "--json", url, "--allow-private-network", "--max-chars", "120", "--page", "1"}, nil)
+	if code != exitOK {
+		t.Fatalf("page 1 = (%d, %q)", code, stderr)
+	}
+	response = featherbrowser.ExtractResponse{}
+	if err := json.Unmarshal([]byte(stdout), &response); err != nil {
+		t.Fatal(err)
+	}
+	if response.Page != 1 || response.TotalPages < 2 || response.CharacterSize > 120 {
+		t.Errorf("page response = %+v", response)
+	}
+
+	// Diagnostics go to stderr in plain mode, stdout remains content only.
+	code, stdout, stderr = executeCLI([]string{"extract", url, "--allow-private-network", "--diagnostics"}, nil)
+	if code != exitOK {
+		t.Fatalf("diagnostics plain = (%d, %q)", code, stderr)
+	}
+	if strings.Contains(stdout, "original_bytes") {
+		t.Errorf("diagnostics leaked to stdout: %q", stdout)
+	}
+	if !strings.Contains(stderr, `"original_bytes"`) || !strings.Contains(stderr, `"method"`) {
+		t.Errorf("diagnostics stderr = %q", stderr)
+	}
+
+	// Raw mode returns original bytes.
+	code, stdout, stderr = executeCLI([]string{"extract", url, "--allow-private-network", "--mode", "raw", "--format", "html"}, nil)
+	if code != exitOK || stderr != "" {
+		t.Fatalf("raw mode = (%d, %q)", code, stderr)
+	}
+	if !strings.HasPrefix(stdout, "<!doctype html>") || !strings.Contains(stdout, "Accept cookies") {
+		t.Errorf("raw output = %q", stdout)
+	}
+}
+
+func TestExtractCommandErrorsAndHelp(t *testing.T) {
+	server := extractFixtureServer(t)
+	url := server.URL + "/article"
+
+	code, stdout, stderr := executeCLI([]string{"extract", "--help"}, nil)
+	if code != exitOK || !strings.Contains(stdout, "Usage:") || !strings.Contains(stdout, "--max-chars") || stderr != "" {
+		t.Fatalf("extract help = (%d, %q, %q)", code, stdout, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract"}, nil)
+	if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") {
+		t.Fatalf("missing URL = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--json", url}, nil)
+	if code != exitFailure || !strings.Contains(stderr, "PRIVATE_NETWORK_BLOCKED") {
+		t.Fatalf("private network blocked = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--json", "--offline", "--allow-private-network", url}, nil)
+	if code != exitFailure || !strings.Contains(stderr, `"error":"OFFLINE"`) {
+		t.Fatalf("offline extract = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--allow-private-network", "--max-chars", "0", url}, nil)
+	if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") {
+		t.Fatalf("zero max chars = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--allow-private-network", "--page", "0", url}, nil)
+	if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") {
+		t.Fatalf("zero page = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--json", "--allow-private-network", server.URL + "/missing"}, nil)
+	if code != exitFailure || !strings.Contains(stderr, `"error":"HTTP_ERROR"`) {
+		t.Fatalf("HTTP error = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--json", "--allow-private-network", "--mode", "focused", url}, nil)
+	if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") {
+		t.Fatalf("focused without query = (%d, %q)", code, stderr)
+	}
+
+	code, _, stderr = executeCLI([]string{"extract", "--json", "--allow-private-network", url, "--section", "sec_missing"}, nil)
+	if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") {
+		t.Fatalf("unknown section = (%d, %q)", code, stderr)
 	}
 }

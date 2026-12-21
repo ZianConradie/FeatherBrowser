@@ -29,7 +29,6 @@ const (
 )
 
 var stubCommands = map[string]bool{
-	"extract": true,
 	"browse":  true,
 	"crawl":   true,
 	"cache":   true,
@@ -72,6 +71,8 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 		return exitOK
 	case "search":
 		return runSearchCommand(args[1:], stdout, stderr, lookupEnv)
+	case "extract":
+		return runExtractCommand(args[1:], stdout, stderr, lookupEnv)
 	case "config", "doctor":
 		flags, parseErr := parseCommonFlags(command, args[1:], false)
 		if parseErr != nil {
@@ -142,10 +143,11 @@ Usage:
 
 Commands:
   search    Search using adaptive metasearch providers
+  extract   Fetch and extract structured content from a URL
   config    Show effective configuration (default TOML; use --json for JSON)
   doctor    Diagnose foundation readiness and optional dependencies
   version   Show version
-  extract, browse, crawl, cache, session, serve, mcp
+  browse, crawl, cache, session, serve, mcp
             Interface skeletons; not implemented yet
 
 Common options:
@@ -189,6 +191,27 @@ type commonFlags struct {
 	forceRefresh  bool
 	attribution   bool
 	positional    []string
+
+	format            string
+	query             string
+	maxChars          int
+	page              int
+	sections          stringListFlag
+	includeComments   bool
+	includeNavigation bool
+	diagnostics       bool
+}
+
+type stringListFlag []string
+
+func (s *stringListFlag) String() string { return strings.Join(*s, ",") }
+
+func (s *stringListFlag) Set(value string) error {
+	value = strings.TrimSpace(value)
+	if value != "" {
+		*s = append(*s, value)
+	}
+	return nil
 }
 
 func registerCommonFlags(fs *flag.FlagSet, flags *commonFlags) {
@@ -287,6 +310,196 @@ func parseSearchFlags(args []string) (*commonFlags, error) {
 	flags.visited = make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { flags.visited[f.Name] = true })
 	return flags, nil
+}
+
+var extractValueFlags = map[string]bool{
+	"config": true, "timeout": true, "max-response-bytes": true,
+	"max-decompressed-bytes": true, "max-redirects": true, "max-concurrent": true,
+	"tls-ca-file": true, "cache-dir": true, "log-level": true, "format": true,
+	"mode": true, "query": true, "max-chars": true, "page": true, "section": true,
+}
+
+// reorderExtractArgs allows flags before or after the positional URL while
+// leaving post-"--" tokens untouched.
+func reorderExtractArgs(args []string) []string {
+	flagArgs := make([]string, 0, len(args))
+	positional := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			positional = append(positional, args[i+1:]...)
+			break
+		}
+		if strings.HasPrefix(arg, "-") && arg != "-" {
+			name := strings.TrimLeft(arg, "-")
+			if eq := strings.IndexByte(name, '='); eq >= 0 {
+				name = name[:eq]
+			}
+			flagArgs = append(flagArgs, arg)
+			if extractValueFlags[name] && !strings.Contains(arg, "=") && i+1 < len(args) {
+				i++
+				flagArgs = append(flagArgs, args[i])
+			}
+			continue
+		}
+		positional = append(positional, arg)
+	}
+	ordered := make([]string, 0, len(flagArgs)+len(positional)+1)
+	ordered = append(ordered, flagArgs...)
+	ordered = append(ordered, "--")
+	ordered = append(ordered, positional...)
+	return ordered
+}
+
+func parseExtractFlags(args []string) (*commonFlags, error) {
+	flags := &commonFlags{}
+	fs := flag.NewFlagSet("extract", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	registerCommonFlags(fs, flags)
+	fs.StringVar(&flags.format, "format", "", "output format: markdown, plain, json or html")
+	fs.StringVar(&flags.mode, "mode", "", "extraction mode: raw, full, main or focused")
+	fs.StringVar(&flags.query, "query", "", "query for deterministic focused extraction")
+	fs.IntVar(&flags.maxChars, "max-chars", 0, "maximum content characters (Unicode code points)")
+	fs.IntVar(&flags.page, "page", 0, "character-bounded page number (1-based; 0 = optimized single response)")
+	fs.Var(&flags.sections, "section", "section ID to retrieve (repeatable)")
+	fs.BoolVar(&flags.includeComments, "include-comments", false, "include comments sections")
+	fs.BoolVar(&flags.includeNavigation, "include-navigation", false, "include navigation elements when present")
+	fs.BoolVar(&flags.diagnostics, "diagnostics", false, "include optional diagnostics")
+	if err := fs.Parse(reorderExtractArgs(args)); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return &commonFlags{help: true}, nil
+		}
+		return nil, featherbrowser.NewError("INVALID_ARGUMENT", err.Error(), false, err)
+	}
+	flags.positional = append([]string(nil), fs.Args()...)
+	flags.visited = make(map[string]bool)
+	fs.Visit(func(f *flag.Flag) { flags.visited[f.Name] = true })
+	return flags, nil
+}
+
+func runExtractCommand(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string, bool)) int {
+	flags, parseErr := parseExtractFlags(args)
+	if parseErr != nil {
+		writeError(stderr, jsonRequested(args), classifyError(parseErr))
+		return exitUsage
+	}
+	if flags.help {
+		writeExtractHelp(stdout)
+		return exitOK
+	}
+	if len(flags.positional) != 1 {
+		writeError(stderr, flags.json, featherbrowser.NewError("INVALID_ARGUMENT", "extract requires exactly one URL", false, nil))
+		return exitUsage
+	}
+	if flags.visited["max-chars"] && flags.maxChars <= 0 {
+		writeError(stderr, flags.json, featherbrowser.NewError("INVALID_ARGUMENT", "--max-chars must be positive", false, nil))
+		return exitUsage
+	}
+	if flags.visited["page"] && flags.page < 1 {
+		writeError(stderr, flags.json, featherbrowser.NewError("INVALID_ARGUMENT", "--page must be 1 or greater", false, nil))
+		return exitUsage
+	}
+	cfg, err := loadConfig(flags, lookupEnv)
+	if err != nil {
+		ferr := classifyError(err)
+		writeError(stderr, flags.json, ferr)
+		if ferr.Code == "INVALID_ARGUMENT" {
+			return exitUsage
+		}
+		return exitFailure
+	}
+	client, err := featherbrowser.New(cfg)
+	if err != nil {
+		ferr := classifyError(err)
+		writeError(stderr, flags.json, ferr)
+		if ferr.Code == "INVALID_ARGUMENT" {
+			return exitUsage
+		}
+		return exitFailure
+	}
+	defer client.Close()
+
+	request := featherbrowser.ExtractRequest{
+		URL:               flags.positional[0],
+		IncludeComments:   flags.includeComments,
+		IncludeNavigation: flags.includeNavigation,
+		Diagnostics:       flags.diagnostics,
+	}
+	if flags.visited["format"] {
+		request.Format = strings.TrimSpace(flags.format)
+	}
+	if flags.visited["mode"] {
+		request.Mode = strings.TrimSpace(flags.mode)
+	}
+	if flags.visited["query"] {
+		request.Query = flags.query
+	}
+	if flags.visited["max-chars"] {
+		request.MaxChars = flags.maxChars
+	}
+	if flags.visited["page"] {
+		request.Page = flags.page
+	}
+	if len(flags.sections) > 0 {
+		request.Sections = append([]string(nil), flags.sections...)
+	}
+	response, err := client.Extract(context.Background(), request)
+	if err != nil {
+		ferr := classifyError(err)
+		writeError(stderr, flags.json, ferr)
+		if ferr.Code == "INVALID_ARGUMENT" {
+			return exitUsage
+		}
+		return exitFailure
+	}
+	if flags.json {
+		data, marshalErr := json.MarshalIndent(response, "", "  ")
+		if marshalErr != nil {
+			writeError(stderr, true, featherbrowser.NewError("SERIALIZATION_ERROR", marshalErr.Error(), false, marshalErr))
+			return exitFailure
+		}
+		fmt.Fprintln(stdout, string(data))
+		return exitOK
+	}
+	content := response.Content
+	fmt.Fprint(stdout, content)
+	if content == "" || !strings.HasSuffix(content, "\n") {
+		fmt.Fprintln(stdout)
+	}
+	if flags.diagnostics && response.Diagnostics != nil {
+		if data, marshalErr := json.Marshal(response.Diagnostics); marshalErr == nil {
+			fmt.Fprintln(stderr, string(data))
+		}
+	}
+	return exitOK
+}
+
+func writeExtractHelp(w io.Writer) {
+	fmt.Fprintf(w, `Usage:
+  featherbrowser extract [options] <url>
+
+Fetch a URL and extract structured content using a deterministic staged
+pipeline (fetch, parse, clean, extract, normalize, optimize, render).
+Supported inputs: HTML, plain text, Markdown, JSON, XML, PDF, CSV, DOCX and
+PPTX. Output content never exceeds --max-chars Unicode code points.
+
+Extract options:
+  --format markdown|plain|json|html   Output format (default from config: markdown)
+  --mode raw|full|main|focused        Extraction mode (default main; focused when --query is set)
+  --query TEXT                        Deterministic focus query (no query rewriting)
+  --max-chars N                       Maximum content characters (Unicode code points)
+  --page N                            Character-bounded page number (1-based)
+  --section ID                        Retrieve a specific section ID (repeatable)
+  --include-comments                  Include comments sections
+  --include-navigation                Include navigation sections
+  --diagnostics                       Include optional diagnostics (stderr in plain output)
+  --json                              Machine-readable JSON response envelope
+  --offline                           Prohibit all external network requests
+  --allow-private-network             Explicitly allow trusted local/private destinations
+  --config PATH                       Configuration file (TOML)
+  --timeout DURATION                  Per-request timeout (e.g. 30s)
+  -h, --help                          Show this help
+`)
 }
 
 func jsonRequested(args []string) bool {

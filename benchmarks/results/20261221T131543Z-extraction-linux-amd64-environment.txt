@@ -1,0 +1,8 @@
+GO_VERSION: go version go1.27.5-X:nodwarf5 linux/amd64
+GOOS: linux
+GOARCH: amd64
+CPU: 13th Gen Intel(R) Core(TM) i3-1315U
+DATE: 2026-12-21T13:15:43Z
+GIT_COMMIT: 9ef4eda20230eeb5a0438e0b010235a5d0d01d64
+GIT_BRANCH: main
+MODULE: github.com/ZianConradie/FeatherBrowser/benchmarks

@@ -3,8 +3,11 @@ package featherbrowser_test
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -87,9 +90,6 @@ func TestCapabilitySkeletonsAndContext(t *testing.T) {
 		t.Fatalf("provider stats = %+v", client.SearchProviderStats())
 	}
 
-	if _, err := client.Extract(ctx, featherbrowser.ExtractRequest{URL: "https://example.com"}); !errors.Is(err, featherbrowser.ErrNotImplemented) {
-		t.Fatalf("Extract error = %v, want ErrNotImplemented", err)
-	}
 	if _, err := client.Browse(ctx, featherbrowser.BrowseRequest{URL: "https://example.com"}); !errors.Is(err, featherbrowser.ErrNotImplemented) {
 		t.Fatalf("Browse error = %v, want ErrNotImplemented", err)
 	}
@@ -98,9 +98,13 @@ func TestCapabilitySkeletonsAndContext(t *testing.T) {
 	}
 
 	var apiErr *featherbrowser.Error
-	_, err = client.Extract(ctx, featherbrowser.ExtractRequest{URL: "https://example.com"})
-	if !errors.As(err, &apiErr) || apiErr.Code != "NOT_IMPLEMENTED" || apiErr.Retryable {
-		t.Fatalf("structured not-implemented error = %#v", apiErr)
+	_, err = client.Extract(ctx, featherbrowser.ExtractRequest{URL: "not-a-url"})
+	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_ARGUMENT" || apiErr.Retryable {
+		t.Fatalf("structured invalid extract error = %#v", apiErr)
+	}
+	_, err = client.Extract(nil, featherbrowser.ExtractRequest{URL: "https://example.com"})
+	if !errors.As(err, &apiErr) || apiErr.Code != "CANCELED" && apiErr.Code != "INVALID_ARGUMENT" {
+		t.Fatalf("nil context Extract error = %#v", apiErr)
 	}
 
 	canceled, cancel := context.WithCancel(context.Background())
@@ -244,5 +248,109 @@ func TestDurationAndSectionAliasesAreUsable(t *testing.T) {
 	}
 	if client.Config().Search != cfg.Search {
 		t.Fatalf("search config = %+v, want %+v", client.Config().Search, cfg.Search)
+	}
+}
+
+func TestExtractPublicAPIWithLocalServer(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`<!doctype html><html><head><title>Client Page</title></head><body>
+		<nav>Home Pricing</nav><article><h1>Client Page</h1><p>Public API extraction works locally.</p>
+		<h2>Details</h2><p>Second section text.</p></article><footer>Footer noise</footer></body></html>`))
+	}))
+	defer server.Close()
+
+	cfg := featherbrowser.DefaultConfig()
+	cfg.Security.AllowPrivateNetwork = true
+	cfg.Extract.Format = featherbrowser.ExtractFormatPlain
+	cfg.Extract.MaxChars = 500
+	client, err := featherbrowser.New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	response, err := client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: server.URL})
+	if err != nil {
+		t.Fatalf("Extract error = %v", err)
+	}
+	if response.Format != featherbrowser.ExtractFormatPlain || response.Mode != featherbrowser.ExtractModeMain {
+		t.Fatalf("extract defaults = %q/%q", response.Format, response.Mode)
+	}
+	if response.CharacterSize > 500 || response.CharacterSize == 0 {
+		t.Fatalf("character size = %d", response.CharacterSize)
+	}
+	for _, want := range []string{"Client Page", "Public API extraction works locally.", "Details"} {
+		if !strings.Contains(response.Content, want) {
+			t.Errorf("content missing %q: %s", want, response.Content)
+		}
+	}
+	for _, bad := range []string{"Home Pricing", "Footer noise"} {
+		if strings.Contains(response.Content, bad) {
+			t.Errorf("content should not contain %q: %s", bad, response.Content)
+		}
+	}
+	if response.DocumentID == "" || response.Revision == "" || response.RetrievedAt.IsZero() {
+		t.Errorf("missing provenance: %+v", response)
+	}
+
+	maxChars := 80
+	bounded, err := client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: server.URL, MaxChars: maxChars})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bounded.CharacterSize > maxChars {
+		t.Fatalf("budget exceeded: %d > %d", bounded.CharacterSize, maxChars)
+	}
+
+	focused, err := client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: server.URL, Query: "second section"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if focused.Mode != featherbrowser.ExtractModeFocused {
+		t.Errorf("focused mode = %q", focused.Mode)
+	}
+
+	// Offline mode prevents the request before it reaches the server.
+	offlineCfg := cfg
+	offlineCfg.Security.Offline = true
+	offline, err := featherbrowser.New(offlineCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer offline.Close()
+	_, err = offline.Extract(context.Background(), featherbrowser.ExtractRequest{URL: server.URL})
+	var apiErr *featherbrowser.Error
+	if !errors.As(err, &apiErr) || apiErr.Code != "OFFLINE" {
+		t.Fatalf("offline extract error = %#v", err)
+	}
+
+	// Structured errors for invalid options and unsupported formats.
+	_, err = client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: server.URL, Mode: "bogus"})
+	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_ARGUMENT" {
+		t.Fatalf("invalid mode error = %#v", err)
+	}
+	_, err = client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: server.URL, Sections: []string{"sec_missing"}})
+	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_ARGUMENT" {
+		t.Fatalf("unknown section error = %#v", err)
+	}
+
+	binary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write([]byte{0x00, 0x01, 0x02, 0xff})
+	}))
+	defer binary.Close()
+	_, err = client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: binary.URL})
+	if !errors.As(err, &apiErr) || apiErr.Code != "UNSUPPORTED_FORMAT" {
+		t.Fatalf("unsupported format error = %#v", err)
+	}
+
+	notFound := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "not found", http.StatusNotFound)
+	}))
+	defer notFound.Close()
+	_, err = client.Extract(context.Background(), featherbrowser.ExtractRequest{URL: notFound.URL})
+	if !errors.As(err, &apiErr) || apiErr.Code != "HTTP_ERROR" || apiErr.Retryable {
+		t.Fatalf("HTTP status error = %#v", err)
 	}
 }

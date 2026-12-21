@@ -1,6 +1,6 @@
 # Benchmark methodology
 
-Status: Milestone 1 baseline scaffolding. No numerical performance targets or
+Status: Foundation and extraction baselines. No numerical performance targets or
 superiority claims are established. Default limits and benchmark baselines are
 provisional until measured evidence supports a decision.
 
@@ -59,7 +59,7 @@ stamp="$(date -u +%Y%m%dT%H%M%SZ)"
   uname -a
   lscpu 2>/dev/null | grep -E 'Model name|^CPU\(s\)' || true
 } | tee "benchmarks/results/${stamp}-environment.txt"
-go test -run '^$' -bench . -benchmem -count=5 ./benchmarks | tee "benchmarks/results/${stamp}-foundation.txt"
+(cd benchmarks && go test -run '^$' -bench . -benchmem -count=5 .) | tee "benchmarks/results/${stamp}-foundation.txt"
 ```
 
 Windows (PowerShell):
@@ -81,7 +81,9 @@ $workingTree = if (git status --porcelain) { 'dirty' } else { 'clean' }
   "gomaxprocs=$(go env GOMAXPROCS)"
   "host=$env:COMPUTERNAME"
 ) | Tee-Object "benchmarks/results/$stamp-environment.txt"
-go test -run '^$' -bench . -benchmem -count=5 ./benchmarks | Tee-Object "benchmarks/results/$stamp-foundation.txt"
+Push-Location benchmarks
+try { go test -run '^$' -bench . -benchmem -count=5 . | Tee-Object "results/$stamp-foundation.txt" }
+finally { Pop-Location }
 ```
 
 Record hardware (CPU model, RAM), operating system version, Go version,
@@ -89,3 +91,19 @@ configuration, command line, working-tree modifications, raw results,
 limitations and any unfavorable results alongside the output. Shared CI runners
 are suitable for functional checks and benchmark smoke runs, not for strict
 timing gates.
+
+## Extraction benchmarks
+
+The separate benchmark module uses the local checkout through a module
+replacement. Run `cd benchmarks && go test -run '^$' -bench '^BenchmarkExtract'
+-benchmem -count=5 .`. These are in-process fixture workloads with a static
+fetcher, including full extraction, focused selection, budgeting, pagination
+and format conversion. They exclude network latency. Record the exact command,
+Go version, hardware, base commit and dirty-tree state with each result.
+
+The historical extraction files dated 2026-12-21 contain single-iteration
+measurements without allocation columns. They are preserved as observations,
+not a statistically meaningful comparison. The first result filename says
+foundation although its contents include extraction. The environment file
+does not capture the dirty tree or establish the exact source snapshot.
+Fixture assertions assess retained and excluded text separately from timings.

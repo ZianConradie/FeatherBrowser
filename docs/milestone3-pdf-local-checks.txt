@@ -1,0 +1,208 @@
+=== bash -c x="$(gofmt -l .)"; if [ -n "$x" ]; then echo "$x"; exit 1; fi ===
+EXIT=0
+=== go mod verify ===
+all modules verified
+EXIT=0
+=== go vet ./... ===
+EXIT=0
+=== go build ./... ===
+EXIT=0
+=== go test -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.028s
+?   	github.com/ZianConradie/FeatherBrowser/internal/browser	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.013s
+?   	github.com/ZianConradie/FeatherBrowser/internal/crawl	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.245s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.217s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.619s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.049s
+?   	github.com/ZianConradie/FeatherBrowser/internal/storage	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.015s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.094s
+EXIT=0
+=== go test -race -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	1.079s
+?   	github.com/ZianConradie/FeatherBrowser/internal/browser	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	1.050s
+?   	github.com/ZianConradie/FeatherBrowser/internal/crawl	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	3.242s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	2.465s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	5.839s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	1.326s
+?   	github.com/ZianConradie/FeatherBrowser/internal/storage	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	1.056s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	1.952s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzHTMLPipeline$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/485 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 485/485 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 3235 (1078/sec), new interesting: 1 (total: 486)
+fuzz: elapsed: 6s, execs: 8316 (1693/sec), new interesting: 2 (total: 487)
+fuzz: elapsed: 9s, execs: 8316 (0/sec), new interesting: 2 (total: 487)
+fuzz: elapsed: 11s, execs: 8316 (0/sec), new interesting: 2 (total: 487)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.020s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzJSONParser$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/245 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 245/245 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 8459 (2819/sec), new interesting: 14 (total: 259)
+fuzz: elapsed: 6s, execs: 8459 (0/sec), new interesting: 14 (total: 259)
+fuzz: elapsed: 9s, execs: 8459 (0/sec), new interesting: 14 (total: 259)
+fuzz: elapsed: 11s, execs: 8459 (0/sec), new interesting: 14 (total: 259)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.026s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzXMLParser$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/161 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 161/161 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 12418 (4139/sec), new interesting: 2 (total: 163)
+fuzz: elapsed: 6s, execs: 12418 (0/sec), new interesting: 2 (total: 163)
+fuzz: elapsed: 9s, execs: 12418 (0/sec), new interesting: 2 (total: 163)
+fuzz: elapsed: 11s, execs: 12418 (0/sec), new interesting: 2 (total: 163)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.018s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzCSVParser$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/137 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 137/137 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 2934 (978/sec), new interesting: 2 (total: 139)
+fuzz: elapsed: 6s, execs: 2934 (0/sec), new interesting: 2 (total: 139)
+fuzz: elapsed: 9s, execs: 2934 (0/sec), new interesting: 2 (total: 139)
+fuzz: elapsed: 11s, execs: 2934 (0/sec), new interesting: 2 (total: 139)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.015s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzMarkdownAndTextParser$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/251 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 251/251 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 3029 (1010/sec), new interesting: 2 (total: 253)
+fuzz: elapsed: 6s, execs: 3029 (0/sec), new interesting: 2 (total: 253)
+fuzz: elapsed: 9s, execs: 3029 (0/sec), new interesting: 2 (total: 253)
+fuzz: elapsed: 11s, execs: 3029 (0/sec), new interesting: 2 (total: 253)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.019s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzOfficeParsers$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/20 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 20/20 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 1362 (454/sec), new interesting: 0 (total: 20)
+fuzz: elapsed: 6s, execs: 1362 (0/sec), new interesting: 0 (total: 20)
+fuzz: elapsed: 9s, execs: 1362 (0/sec), new interesting: 0 (total: 20)
+fuzz: elapsed: 11s, execs: 1362 (0/sec), new interesting: 0 (total: 20)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.010s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzPDFParser$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/7 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 7/7 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 6584 (2193/sec), new interesting: 0 (total: 7)
+fuzz: elapsed: 6s, execs: 6584 (0/sec), new interesting: 0 (total: 7)
+fuzz: elapsed: 9s, execs: 6584 (0/sec), new interesting: 0 (total: 7)
+fuzz: elapsed: 11s, execs: 6584 (0/sec), new interesting: 0 (total: 7)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.014s
+EXIT=0
+=== go test -run=^$ -fuzz=^FuzzDocumentIdentity$ -fuzztime=10s -parallel=2 ./internal/extract ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/326 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 326/326 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 9617 (3205/sec), new interesting: 3 (total: 329)
+fuzz: elapsed: 6s, execs: 13184 (1189/sec), new interesting: 5 (total: 331)
+fuzz: elapsed: 9s, execs: 45562 (10795/sec), new interesting: 7 (total: 333)
+fuzz: elapsed: 11s, execs: 45562 (0/sec), new interesting: 7 (total: 333)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.025s
+EXIT=0
+=== env GOOS=windows GOARCH=amd64 go build ./... ===
+EXIT=0
+=== env GOOS=darwin GOARCH=amd64 go build ./... ===
+EXIT=0
+=== go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... ===
+No vulnerabilities found.
+EXIT=0
+=== git diff --check ===
+EXIT=0
+=== PDF and corpus regression tests ===
+=== RUN   TestCorpusHTMLAndMarkdownDocuments
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/article.html
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/docs.html
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/forum.html
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/complex.html
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/repository.html
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/notes.md
+=== RUN   TestCorpusHTMLAndMarkdownDocuments/sample.txt
+--- PASS: TestCorpusHTMLAndMarkdownDocuments (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/article.html (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/docs.html (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/forum.html (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/complex.html (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/repository.html (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/notes.md (0.00s)
+    --- PASS: TestCorpusHTMLAndMarkdownDocuments/sample.txt (0.00s)
+=== RUN   TestCorpusStructuredAndBinaryFormats
+=== RUN   TestCorpusStructuredAndBinaryFormats/data.json
+=== RUN   TestCorpusStructuredAndBinaryFormats/feed.xml
+=== RUN   TestCorpusStructuredAndBinaryFormats/atom.xml
+=== RUN   TestCorpusStructuredAndBinaryFormats/table.csv
+=== RUN   TestCorpusStructuredAndBinaryFormats/sample.docx
+=== RUN   TestCorpusStructuredAndBinaryFormats/slides.pptx
+=== RUN   TestCorpusStructuredAndBinaryFormats/sample.pdf
+=== RUN   TestCorpusStructuredAndBinaryFormats/latin1.html
+--- PASS: TestCorpusStructuredAndBinaryFormats (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/data.json (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/feed.xml (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/atom.xml (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/table.csv (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/sample.docx (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/slides.pptx (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/sample.pdf (0.00s)
+    --- PASS: TestCorpusStructuredAndBinaryFormats/latin1.html (0.00s)
+=== RUN   TestCorpusOutputFormats
+=== RUN   TestCorpusOutputFormats/markdown_default
+=== RUN   TestCorpusOutputFormats/plain
+=== RUN   TestCorpusOutputFormats/json
+=== RUN   TestCorpusOutputFormats/html
+=== RUN   TestCorpusOutputFormats/source_html_is_not_trusted
+--- PASS: TestCorpusOutputFormats (0.00s)
+    --- PASS: TestCorpusOutputFormats/markdown_default (0.00s)
+    --- PASS: TestCorpusOutputFormats/plain (0.00s)
+    --- PASS: TestCorpusOutputFormats/json (0.00s)
+    --- PASS: TestCorpusOutputFormats/html (0.00s)
+    --- PASS: TestCorpusOutputFormats/source_html_is_not_trusted (0.00s)
+=== RUN   TestCorpusOverrides
+--- PASS: TestCorpusOverrides (0.00s)
+=== RUN   TestCorpusProvenanceAndDiagnostics
+--- PASS: TestCorpusProvenanceAndDiagnostics (0.00s)
+=== RUN   TestPDFCompressedStreamPreservesText
+--- PASS: TestPDFCompressedStreamPreservesText (0.00s)
+=== RUN   TestPDFReaderAndReconstructionCancellation
+--- PASS: TestPDFReaderAndReconstructionCancellation (0.00s)
+=== RUN   TestPDFReconstructionPreservesBaselineOrder
+--- PASS: TestPDFReconstructionPreservesBaselineOrder (0.00s)
+=== RUN   TestPDFMalformedPagesStillRecoverReadableContent
+--- PASS: TestPDFMalformedPagesStillRecoverReadableContent (0.00s)
+=== RUN   FuzzPDFParser
+=== RUN   FuzzPDFParser/seed#0
+=== RUN   FuzzPDFParser/seed#1
+=== RUN   FuzzPDFParser/seed#2
+--- PASS: FuzzPDFParser (0.00s)
+    --- PASS: FuzzPDFParser/seed#0 (0.00s)
+    --- PASS: FuzzPDFParser/seed#1 (0.00s)
+    --- PASS: FuzzPDFParser/seed#2 (0.00s)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.018s
+=== Go 1.26.0 tests ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.031s
+?   	github.com/ZianConradie/FeatherBrowser/internal/browser	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.018s
+?   	github.com/ZianConradie/FeatherBrowser/internal/crawl	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.423s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.245s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.657s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.094s
+?   	github.com/ZianConradie/FeatherBrowser/internal/storage	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.012s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.136s

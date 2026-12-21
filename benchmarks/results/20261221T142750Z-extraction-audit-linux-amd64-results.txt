@@ -1,0 +1,77 @@
+all modules verified
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/benchmarks
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkExtractArticleMarkdown-8   	     361	    281309 ns/op	  101094 B/op	    1051 allocs/op
+BenchmarkExtractArticleMarkdown-8   	     370	    349139 ns/op	  100859 B/op	    1051 allocs/op
+BenchmarkExtractArticleMarkdown-8   	     390	    311368 ns/op	  100803 B/op	    1051 allocs/op
+BenchmarkExtractArticleMarkdown-8   	     445	    256927 ns/op	  100672 B/op	    1051 allocs/op
+BenchmarkExtractArticleMarkdown-8   	     518	    269143 ns/op	  101190 B/op	    1051 allocs/op
+BenchmarkExtractDocsFocused-8       	     642	    199045 ns/op	   82096 B/op	     872 allocs/op
+BenchmarkExtractDocsFocused-8       	     618	    200353 ns/op	   81836 B/op	     872 allocs/op
+BenchmarkExtractDocsFocused-8       	     523	    193949 ns/op	   81996 B/op	     872 allocs/op
+BenchmarkExtractDocsFocused-8       	     486	    210304 ns/op	   81995 B/op	     872 allocs/op
+BenchmarkExtractDocsFocused-8       	     576	    222523 ns/op	   82032 B/op	     872 allocs/op
+BenchmarkExtractHTMLBudget-8        	     987	    144593 ns/op	   63576 B/op	     654 allocs/op
+BenchmarkExtractHTMLBudget-8        	     816	    134357 ns/op	   63645 B/op	     654 allocs/op
+BenchmarkExtractHTMLBudget-8        	     802	    137218 ns/op	   63431 B/op	     654 allocs/op
+BenchmarkExtractHTMLBudget-8        	    1045	    148053 ns/op	   63378 B/op	     654 allocs/op
+BenchmarkExtractHTMLBudget-8        	    1118	    144521 ns/op	   63461 B/op	     654 allocs/op
+BenchmarkExtractPaginationPage-8    	     528	    222149 ns/op	  109570 B/op	     994 allocs/op
+BenchmarkExtractPaginationPage-8    	     522	    213060 ns/op	  109653 B/op	     994 allocs/op
+BenchmarkExtractPaginationPage-8    	     392	    259241 ns/op	  110176 B/op	     994 allocs/op
+BenchmarkExtractPaginationPage-8    	     441	    275467 ns/op	  109553 B/op	     994 allocs/op
+BenchmarkExtractPaginationPage-8    	     478	    236528 ns/op	  110004 B/op	     994 allocs/op
+BenchmarkExtractJSONBudget-8        	    2766	     45667 ns/op	   41055 B/op	     185 allocs/op
+BenchmarkExtractJSONBudget-8        	    2924	     41192 ns/op	   41015 B/op	     185 allocs/op
+BenchmarkExtractJSONBudget-8        	    2522	     41235 ns/op	   41006 B/op	     185 allocs/op
+BenchmarkExtractJSONBudget-8        	    3288	     42532 ns/op	   41033 B/op	     185 allocs/op
+BenchmarkExtractJSONBudget-8        	    3238	     36611 ns/op	   41049 B/op	     185 allocs/op
+BenchmarkExtractCorpusFormats/html-8         	     504	    260112 ns/op	  101379 B/op	    1051 allocs/op
+BenchmarkExtractCorpusFormats/html-8         	     475	    260783 ns/op	  100850 B/op	    1051 allocs/op
+BenchmarkExtractCorpusFormats/html-8         	     454	    263666 ns/op	  100982 B/op	    1051 allocs/op
+BenchmarkExtractCorpusFormats/html-8         	     384	    269820 ns/op	  101307 B/op	    1051 allocs/op
+BenchmarkExtractCorpusFormats/html-8         	     400	    272257 ns/op	  101057 B/op	    1051 allocs/op
+BenchmarkExtractCorpusFormats/markdown-8     	    4606	     22328 ns/op	   30304 B/op	     134 allocs/op
+BenchmarkExtractCorpusFormats/markdown-8     	    4802	     23828 ns/op	   30304 B/op	     134 allocs/op
+BenchmarkExtractCorpusFormats/markdown-8     	    4166	     24378 ns/op	   30304 B/op	     134 allocs/op
+BenchmarkExtractCorpusFormats/markdown-8     	    4644	     24711 ns/op	   30304 B/op	     134 allocs/op
+BenchmarkExtractCorpusFormats/markdown-8     	    6064	     25148 ns/op	   30304 B/op	     134 allocs/op
+BenchmarkExtractCorpusFormats/text-8         	    8668	     12741 ns/op	   16056 B/op	      54 allocs/op
+BenchmarkExtractCorpusFormats/text-8         	   10000	     13945 ns/op	   16056 B/op	      54 allocs/op
+BenchmarkExtractCorpusFormats/text-8         	   10212	     12869 ns/op	   16056 B/op	      54 allocs/op
+BenchmarkExtractCorpusFormats/text-8         	   10891	     11752 ns/op	   16056 B/op	      54 allocs/op
+BenchmarkExtractCorpusFormats/text-8         	   10000	     11716 ns/op	   16056 B/op	      54 allocs/op
+BenchmarkExtractCorpusFormats/json-8         	    3274	     34058 ns/op	   39158 B/op	     180 allocs/op
+BenchmarkExtractCorpusFormats/json-8         	    4246	     34766 ns/op	   39165 B/op	     180 allocs/op
+BenchmarkExtractCorpusFormats/json-8         	    3388	     33770 ns/op	   39164 B/op	     180 allocs/op
+BenchmarkExtractCorpusFormats/json-8         	    3652	     35234 ns/op	   39168 B/op	     180 allocs/op
+BenchmarkExtractCorpusFormats/json-8         	    3512	     32550 ns/op	   39170 B/op	     180 allocs/op
+BenchmarkExtractCorpusFormats/xml-8          	    3517	     34448 ns/op	   22472 B/op	     277 allocs/op
+BenchmarkExtractCorpusFormats/xml-8          	    4582	     33265 ns/op	   22472 B/op	     277 allocs/op
+BenchmarkExtractCorpusFormats/xml-8          	    3733	     34687 ns/op	   22472 B/op	     277 allocs/op
+BenchmarkExtractCorpusFormats/xml-8          	    4640	     34280 ns/op	   22472 B/op	     277 allocs/op
+BenchmarkExtractCorpusFormats/xml-8          	    3076	     35046 ns/op	   22472 B/op	     277 allocs/op
+BenchmarkExtractCorpusFormats/csv-8          	   10000	     16074 ns/op	   20384 B/op	      92 allocs/op
+BenchmarkExtractCorpusFormats/csv-8          	    6759	     17748 ns/op	   20384 B/op	      92 allocs/op
+BenchmarkExtractCorpusFormats/csv-8          	    6734	     16769 ns/op	   20384 B/op	      92 allocs/op
+BenchmarkExtractCorpusFormats/csv-8          	    7681	     17381 ns/op	   20384 B/op	      92 allocs/op
+BenchmarkExtractCorpusFormats/csv-8          	    7773	     15485 ns/op	   20384 B/op	      92 allocs/op
+BenchmarkExtractCorpusFormats/docx-8         	     800	    162924 ns/op	   64279 B/op	    1076 allocs/op
+BenchmarkExtractCorpusFormats/docx-8         	     720	    163248 ns/op	   64280 B/op	    1076 allocs/op
+BenchmarkExtractCorpusFormats/docx-8         	     838	    146325 ns/op	   64442 B/op	    1076 allocs/op
+BenchmarkExtractCorpusFormats/docx-8         	     896	    159324 ns/op	   64358 B/op	    1076 allocs/op
+BenchmarkExtractCorpusFormats/docx-8         	    1112	    157003 ns/op	   64205 B/op	    1076 allocs/op
+BenchmarkExtractCorpusFormats/pptx-8         	     958	    135323 ns/op	   65652 B/op	    1043 allocs/op
+BenchmarkExtractCorpusFormats/pptx-8         	     976	    130014 ns/op	   65901 B/op	    1043 allocs/op
+BenchmarkExtractCorpusFormats/pptx-8         	     960	    136726 ns/op	   65790 B/op	    1043 allocs/op
+BenchmarkExtractCorpusFormats/pptx-8         	     772	    133552 ns/op	   65575 B/op	    1043 allocs/op
+BenchmarkExtractCorpusFormats/pptx-8         	     948	    138567 ns/op	   65666 B/op	    1043 allocs/op
+BenchmarkExtractCorpusFormats/pdf-8          	     655	    186676 ns/op	  195019 B/op	     997 allocs/op
+BenchmarkExtractCorpusFormats/pdf-8          	     838	    187981 ns/op	  195019 B/op	     997 allocs/op
+BenchmarkExtractCorpusFormats/pdf-8          	     632	    167092 ns/op	  195018 B/op	     997 allocs/op
+BenchmarkExtractCorpusFormats/pdf-8          	     667	    181361 ns/op	  195016 B/op	     997 allocs/op
+BenchmarkExtractCorpusFormats/pdf-8          	     662	    203318 ns/op	  195017 B/op	     997 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/benchmarks	11.702s

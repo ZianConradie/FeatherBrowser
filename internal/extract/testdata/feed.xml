@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>Feather Updates</title>
+<link>https://example.com/</link>
+<description>Release notes feed</description>
+<item>
+<title>Milestone Three</title>
+<link>https://example.com/m3</link>
+<pubDate>Mon, 06 May 2025 12:00:00 GMT</pubDate>
+<description>&lt;p&gt;Extraction pipeline &lt;strong&gt;delivered&lt;/strong&gt;.&lt;/p&gt;</description>
+<category>release</category>
+</item>
+<item>
+<title>Milestone Two</title>
+<link>https://example.com/m2</link>
+<pubDate>Mon, 14 Apr 2025 12:00:00 GMT</pubDate>
+<description>Search foundation completed.</description>
+</item>
+</channel></rss>

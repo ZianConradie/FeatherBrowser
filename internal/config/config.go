@@ -123,7 +123,7 @@ type SearchConfig struct {
 	Category   string `toml:"category" json:"category"`
 }
 
-// ExtractConfig contains extraction settings. Extraction arrives in Milestone 3.
+// ExtractConfig contains extraction settings.
 type ExtractConfig struct {
 	Format   string `toml:"format" json:"format"`
 	MaxChars int    `toml:"max_chars" json:"max_chars"`

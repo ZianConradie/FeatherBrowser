@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Extraction API Reference</title></head>
+<body>
+<nav class="sidebar-nav"><a href="/docs">Documentation Home</a><a href="/docs/cli">CLI</a><a href="/search">Search docs</a></nav>
+<main class="docs-content">
+<h1>Extraction Guide</h1>
+<p>This guide documents the extraction pipeline and its supported input formats.</p>
+<h2>Installation</h2>
+<p>Install the module with the Go toolchain and run the CLI.</p>
+<pre><code class="language-bash">go install github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser@latest</code></pre>
+<h2>Configuration</h2>
+<p>Configuration is optional. The table below lists extraction settings.</p>
+<table><thead><tr><th>Key</th><th>Default</th><th>Purpose</th></tr></thead><tbody><tr><td>extract.format</td><td>markdown</td><td>Output format</td></tr><tr><td>extract.max_chars</td><td>12000</td><td>Character budget</td></tr></tbody></table>
+<h3>Environment variables</h3>
+<p>Use FEATHERBROWSER_EXTRACT_FORMAT and FEATHERBROWSER_EXTRACT_MAX_CHARS to override configuration.</p>
+<h2>API Reference</h2>
+<p>The Go client exposes an Extract method returning structured output.</p>
+<pre><code class="language-go">resp, err := client.Extract(ctx, ExtractRequest{URL: url})</code></pre>
+<pre><code class="language-json">{"url":"https://example.com","content":"..."}</code></pre>
+<h3>Modes</h3>
+<ul><li>raw: original response</li><li>full: complete cleaned document</li><li>main: default strategy selection</li><li>focused: deterministic query selection</li></ul>
+</main>
+<footer class="site-footer">Documentation footer links</footer>
+</body></html>

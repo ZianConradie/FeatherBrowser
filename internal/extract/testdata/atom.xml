@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Feather Atom Feed</title>
+<updated>2025-05-07T10:00:00Z</updated>
+<entry>
+<title>Atom Entry</title>
+<link href="https://example.com/atom-entry"/>
+<updated>2025-05-07T10:00:00Z</updated>
+<author><name>Atom Author</name></author>
+<summary>Atom summary text.</summary>
+<content type="html">&lt;p&gt;Atom content paragraph.&lt;/p&gt;</content>
+</entry>
+</feed>

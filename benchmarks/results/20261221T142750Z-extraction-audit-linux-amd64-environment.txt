@@ -1,0 +1,14 @@
+date_utc=2026-12-21T14:27:50Z
+base_commit=9ef4eda20230eeb5a0438e0b010235a5d0d01d64
+working_tree=dirty
+go_version=go version go1.27.5-X:nodwarf5 linux/amd64
+goos=linux
+goarch=amd64
+cgo_enabled=1
+goflags=
+gomaxprocs_env=unset
+cpu=13th Gen Intel(R) Core(TM) i3-1315U
+memory=15976536 kB
+Linux zian-laptop 7.3.8-arch1-1 #1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:27 +0000 x86_64 GNU/Linux
+command=cd benchmarks && go test -run '^$' -bench '^BenchmarkExtract' -benchmem -benchtime=100ms -count=5 .
+source_sha256=aa81d3f1345da43805a1caf166767bde3783eedbe648e719ea99039a649d8245

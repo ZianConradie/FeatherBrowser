@@ -1,0 +1,26 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/benchmarks
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkExtractArticleMarkdown-8           	       1	    543114 ns/op
+BenchmarkExtractDocsFocused-8               	       1	    377861 ns/op
+BenchmarkExtractHTMLBudget-8                	       1	    272973 ns/op
+BenchmarkExtractPaginationPage-8            	       1	    363461 ns/op
+BenchmarkExtractJSONBudget-8                	       1	    258896 ns/op
+BenchmarkExtractCorpusFormats/html-8        	       1	    459265 ns/op
+BenchmarkExtractCorpusFormats/markdown-8    	       1	     83200 ns/op
+BenchmarkExtractCorpusFormats/text-8        	       1	     42960 ns/op
+BenchmarkExtractCorpusFormats/json-8        	       1	     96401 ns/op
+BenchmarkExtractCorpusFormats/xml-8         	       1	     80199 ns/op
+BenchmarkExtractCorpusFormats/csv-8         	       1	     52194 ns/op
+BenchmarkExtractCorpusFormats/docx-8        	       1	    301813 ns/op
+BenchmarkExtractCorpusFormats/pptx-8        	       1	    183680 ns/op
+BenchmarkExtractCorpusFormats/pdf-8         	       1	    200344 ns/op
+BenchmarkConfigDefaultsValidate-8           	       1	       801.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkConfigLoadWithTOMLAndOverrides-8   	       1	     59954 ns/op	   10184 B/op	     143 allocs/op
+BenchmarkConfigJSONMarshal-8                	       1	    102010 ns/op	   22936 B/op	     299 allocs/op
+BenchmarkValidateURL-8                      	       1	     22428 ns/op	     288 B/op	       2 allocs/op
+BenchmarkIsBlockedIP-8                      	       1	      2045 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLocalHTTPGet-8                     	       1	    516297 ns/op	   85992 B/op	     250 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/benchmarks	0.014s

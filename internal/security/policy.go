@@ -116,7 +116,10 @@ func ValidateURL(raw string) (*url.URL, error) {
 	}
 	parsed, err := url.Parse(raw)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrInvalidURL, err)
+		return nil, fmt.Errorf("%w: malformed URL", ErrInvalidURL)
+	}
+	if parsed.User != nil {
+		return nil, fmt.Errorf("%w: URL credentials are not supported", ErrInvalidURL)
 	}
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme != "http" && scheme != "https" {

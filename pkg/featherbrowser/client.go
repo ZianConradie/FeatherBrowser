@@ -1,6 +1,6 @@
 // Package featherbrowser is FeatherBrowser's public Go library. It provides a
 // typed, context-aware client that wraps the same core used by the CLI and
-// future interfaces. Capability methods are skeletons in Milestone 1 and
+// future interfaces. Search and extraction are implemented; later capabilities
 // return a structured NOT_IMPLEMENTED error until their milestones begin.
 package featherbrowser
 
@@ -10,8 +10,10 @@ import (
 	"strings"
 
 	"github.com/ZianConradie/FeatherBrowser/internal/config"
+	"github.com/ZianConradie/FeatherBrowser/internal/extract"
 	"github.com/ZianConradie/FeatherBrowser/internal/network"
 	"github.com/ZianConradie/FeatherBrowser/internal/search"
+	"github.com/ZianConradie/FeatherBrowser/internal/security"
 )
 
 // Config is FeatherBrowser's shared configuration model.
@@ -162,22 +164,41 @@ func NewProviderError(code, message string, retryable bool, cause error) *Provid
 	return search.NewProviderError(code, message, retryable, cause)
 }
 
-// ExtractRequest is the typed input for Extract.
-type ExtractRequest struct {
-	URL      string `json:"url"`
-	Query    string `json:"query,omitempty"`
-	Format   string `json:"format,omitempty"`
-	Mode     string `json:"mode,omitempty"`
-	MaxChars int    `json:"max_chars,omitempty"`
-}
+// ExtractRequest is the typed input for Extract. Format defaults to the
+// configured extract.format; Mode defaults to "focused" when Query is
+// non-empty and "main" otherwise. MaxChars defaults to the configured
+// extract.max_chars and counts Unicode code points.
+type ExtractRequest = extract.Request
 
-// ExtractResponse is the typed output for Extract.
-type ExtractResponse struct {
-	URL     string `json:"url"`
-	Title   string `json:"title,omitempty"`
-	Content string `json:"content"`
-	Omitted bool   `json:"omitted,omitempty"`
-}
+// ExtractResponse is the typed output for Extract, including provenance,
+// stable document/revision/section IDs, explicit omissions and optional
+// pagination/diagnostics.
+type ExtractResponse = extract.Response
+
+// ExtractSection describes one retrievable section and whether it was omitted.
+type ExtractSection = extract.Section
+
+// ExtractOmission records content omitted from the returned output.
+type ExtractOmission = extract.Omission
+
+// ExtractDiagnostics contains optional extraction statistics.
+type ExtractDiagnostics = extract.Diagnostics
+
+// Extraction mode constants.
+const (
+	ExtractModeRaw     = extract.ModeRaw
+	ExtractModeFull    = extract.ModeFull
+	ExtractModeMain    = extract.ModeMain
+	ExtractModeFocused = extract.ModeFocused
+)
+
+// Extraction output format constants.
+const (
+	ExtractFormatMarkdown = extract.FormatMarkdown
+	ExtractFormatPlain    = extract.FormatPlain
+	ExtractFormatJSON     = extract.FormatJSON
+	ExtractFormatHTML     = extract.FormatHTML
+)
 
 // BrowseRequest is the typed input for Browse.
 type BrowseRequest struct {
@@ -226,9 +247,10 @@ type DoctorReport struct {
 
 // Client is the public typed FeatherBrowser client.
 type Client struct {
-	cfg     Config
-	network *network.Client
-	search  *search.Engine
+	cfg       Config
+	network   *network.Client
+	search    *search.Engine
+	extractor *extract.Pipeline
 }
 
 // New constructs a client from configuration with the default keyless search
@@ -267,7 +289,12 @@ func newClient(cfg Config, providers []SearchProvider) (*Client, error) {
 		_ = netClient.Close()
 		return nil, NewError("INVALID_CONFIG", err.Error(), false, err)
 	}
-	return &Client{cfg: cfg, network: netClient, search: engine}, nil
+	extractor := extract.NewPipeline(
+		extract.NetworkFetcher{Client: netClient},
+		cfg.Extract.Format,
+		cfg.Extract.MaxChars,
+	)
+	return &Client{cfg: cfg, network: netClient, search: engine, extractor: extractor}, nil
 }
 
 // Config returns a copy of the client's effective configuration.
@@ -327,7 +354,7 @@ func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 			{Name: "private-network protection", Status: "available", Detail: privateStatus},
 			{Name: "search providers", Status: "available", Detail: searchDetail},
 			{Name: "search cache", Status: "available", Detail: cacheDetail},
-			{Name: "extraction", Status: "not_implemented", Detail: "planned for Milestone 3"},
+			{Name: "extraction", Status: "available", Detail: "HTML, text, Markdown, JSON, XML, CSV, PDF, DOCX, PPTX; Markdown/plain/JSON/HTML output"},
 			{Name: "local storage", Status: "not_implemented", Detail: "planned for Milestone 4"},
 			{Name: "browsing", Status: "not_implemented", Detail: "planned for Milestone 5 (Chromium optional)"},
 			{Name: "crawling", Status: "not_implemented", Detail: "planned for Milestone 6"},
@@ -390,12 +417,76 @@ func wrapSearchError(err error) *Error {
 	}
 }
 
-// Extract is the typed extraction entry point. It is a skeleton in Milestone 1.
+// Extract executes a typed extraction request through the shared pipeline.
 func (c *Client) Extract(ctx context.Context, request ExtractRequest) (ExtractResponse, error) {
 	if err := validateContext(ctx); err != nil {
 		return ExtractResponse{}, err
 	}
-	return ExtractResponse{}, ErrNotImplemented
+	if c == nil || c.extractor == nil {
+		return ExtractResponse{}, NewError("INTERNAL_ERROR", "extraction pipeline is not initialized", false, nil)
+	}
+	response, err := c.extractor.Extract(ctx, request)
+	if err != nil {
+		return ExtractResponse{}, wrapExtractError(err)
+	}
+	return *response, nil
+}
+
+func wrapExtractError(err error) *Error {
+	if err == nil {
+		return nil
+	}
+	var apiErr *Error
+	if errors.As(err, &apiErr) {
+		return apiErr
+	}
+	switch {
+	case errors.Is(err, context.Canceled):
+		return NewError("CANCELED", err.Error(), false, err)
+	case errors.Is(err, context.DeadlineExceeded):
+		return NewError("TIMEOUT", err.Error(), true, err)
+	case errors.Is(err, extract.ErrInvalidRequest),
+		errors.Is(err, extract.ErrInvalidMode),
+		errors.Is(err, extract.ErrInvalidFormat),
+		errors.Is(err, extract.ErrInvalidBudget),
+		errors.Is(err, extract.ErrUnknownSection),
+		errors.Is(err, extract.ErrInvalidPage),
+		errors.Is(err, security.ErrInvalidURL),
+		errors.Is(err, network.ErrInvalidRequest):
+		return NewError("INVALID_ARGUMENT", err.Error(), false, err)
+	case errors.Is(err, extract.ErrUnsupportedFormat):
+		return NewError("UNSUPPORTED_FORMAT", err.Error(), false, err)
+	case errors.Is(err, extract.ErrParse):
+		return NewError("PARSE_ERROR", err.Error(), false, err)
+	case errors.Is(err, extract.ErrHTTPStatus):
+		retryable := false
+		var statusErr *extract.HTTPStatusError
+		if errors.As(err, &statusErr) {
+			retryable = statusErr.Retryable
+			return NewError("HTTP_ERROR", err.Error(), retryable, err)
+		}
+		return NewError("HTTP_ERROR", err.Error(), retryable, err)
+	case errors.Is(err, security.ErrOffline):
+		return NewError("OFFLINE", err.Error(), false, err)
+	case errors.Is(err, security.ErrBlockedPrivateNetwork):
+		return NewError("PRIVATE_NETWORK_BLOCKED", err.Error(), false, err)
+	case errors.Is(err, network.ErrResponseTooLarge):
+		return NewError("RESPONSE_TOO_LARGE", err.Error(), false, err)
+	case errors.Is(err, network.ErrDecompressedTooLarge):
+		return NewError("DECOMPRESSED_TOO_LARGE", err.Error(), false, err)
+	case errors.Is(err, network.ErrUnsupportedEncoding):
+		return NewError("UNSUPPORTED_ENCODING", err.Error(), false, err)
+	case errors.Is(err, network.ErrRateLimited):
+		return NewError("RATE_LIMITED", err.Error(), true, err)
+	case errors.Is(err, network.ErrTooManyRedirects):
+		return NewError("TOO_MANY_REDIRECTS", err.Error(), false, err)
+	case errors.Is(err, network.ErrInvalidRedirect):
+		return NewError("INVALID_REDIRECT", err.Error(), false, err)
+	case errors.Is(err, security.ErrInvalidAddress):
+		return NewError("NETWORK_ERROR", err.Error(), true, err)
+	default:
+		return NewError("INTERNAL_ERROR", err.Error(), false, err)
+	}
 }
 
 // Browse is the typed browsing entry point. It is a skeleton in Milestone 1.
