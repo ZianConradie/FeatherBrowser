@@ -31,9 +31,9 @@ verbatim to `licenses/BurntSushi-toml-COPYING.txt`.
   dependency, no transitive modules).
 - `go.sum` contains pinned checksums for `github.com/BurntSushi/toml v1.6.0`.
 - No system-wide tools were installed for Milestone 1.
-- Vulnerability scan: `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`
+- Vulnerability scan: `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`
   (govulncheck v1.11.0, downloaded to the Go module cache only, `go.mod` and
   `go.sum` unchanged) reported **No vulnerabilities found.** CI pins the same
-  tool version (`govulncheck@v1.11.0`) with Go 1.26.0 (the tool's required
-  toolchain) in `.github/workflows/ci.yml`; the test matrix stays on go.mod's Go
-  1.24.0 baseline.
+  tool version (`govulncheck@v1.11.0`) in `.github/workflows/ci.yml` and runs it
+  with patched Go 1.27.5 (satisfying the tool's Go 1.26+ requirement); the test
+  matrix stays on go.mod's Go 1.24.0 baseline.

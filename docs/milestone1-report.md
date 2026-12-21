@@ -1,13 +1,16 @@
 # Milestone 1 — Foundation implementation report
 
 Date: 2026-12-21
-Working tree: uncommitted Milestone 1 changes on repository HEAD `b4d417e`
+Implementation commit: `aea7c1e` (initial foundation)
+CI repair/qualification commit: `fda7518`
 Audit: independent implementation audit completed 2026-12-21 (local Linux/amd64)
+Native qualification: GitHub Actions run 50770431496, all required jobs successful
+on Linux, Windows and macOS
 
-Status: **locally implemented, audited and verified on Linux/amd64; native CI
-qualification pending.** No commit, push, tag or release was made. The planning
-transcript was not modified and remains untracked/unchanged. No Milestone 2 or
-later capability behavior was added.
+Status: **implemented, audited and natively qualified on Linux, Windows and
+macOS.** No tag or release was made. The planning transcript was not modified
+and remains untracked/unchanged. No Milestone 2 or later capability behavior was
+added.
 
 ## Implemented deliverables
 
@@ -126,11 +129,43 @@ later capability behavior was added.
 - `.github/workflows/ci.yml` runs on `ubuntu-latest`, `windows-latest` and
   `macos-latest`: module verification, gofmt check, `go vet`, `go build` and
   `go test ./...`; a separate Ubuntu job runs `go test -race ./...`; a separate
-  Ubuntu vulnerability job runs pinned `govulncheck@v1.11.0` with Go 1.26.0
-  (the tool version requires Go 1.26 while project tests remain on the Go 1.24
-  module baseline).
-- CI has **not run yet** for these uncommitted changes. Cross-compilation was not
-  used as a substitute for native CI qualification.
+  Ubuntu vulnerability job runs pinned `govulncheck@v1.11.0` with pinned Go
+  1.27.5 (govulncheck v1.11.0 requires Go 1.26+, while project tests remain on
+  the Go 1.24.0 module baseline).
+- `.gitattributes` enforces LF working-tree line endings on every platform so
+  the gofmt check is identical on Windows. `TestGoSourcesUseLFAndAreFormatted`
+  provides a cross-platform regression guard against CRLF or formatting drift.
+- Actions use Node 24-compatible majors `actions/checkout@v7` and
+  `actions/setup-go@v7`.
+- First CI run on implementation commit `aea7c1e` (run 50768712023) passed the
+  Ubuntu test and race jobs but failed two jobs:
+  - `test (windows-latest)` failed at `Check formatting`: Git for Windows
+    checked out CRLF line endings for every Go file because the repository had
+    no `.gitattributes`, so `gofmt -l .` listed all Go sources as unformatted.
+    This was a repository line-ending defect, not a Go formatting defect.
+  - `vulnerabilities (ubuntu-latest)` failed because the job pinned Go 1.26.0;
+    govulncheck v1.11.0 reported 30 Go standard-library vulnerabilities in
+    `net/http`, `crypto/tls`, `crypto/x509`, `net/url`, `encoding/asn1`,
+    `mime/multipart`, `net/textproto` and `net`, fixed in Go 1.26.1–1.26.12. No
+    project-code defect was implicated; local Go 1.27.5 reported no
+    vulnerabilities.
+  - The run also emitted Node.js 20 deprecation warnings for the old action
+    versions.
+- Repair commit `fda7518` added `.gitattributes` and the source-hygiene test,
+  upgraded both actions to Node 24 majors, and pinned the vulnerability job to
+  patched Go 1.27.5.
+- Qualification run 50770431496 on `fda7518` passed all five required jobs (no
+  Node.js deprecation warnings):
+
+| Job | Runner | Result | Completed (UTC) |
+|---|---|---|---|
+| `test` | ubuntu-latest | success | 2026-12-21T09:30:47Z |
+| `test` | windows-latest | success | 2026-12-21T09:31:15Z |
+| `test` | macos-latest | success | 2026-12-21T09:31:00Z |
+| `race` | ubuntu-latest | success | 2026-12-21T09:30:49Z |
+| `vulnerabilities` | ubuntu-latest | success | 2026-12-21T09:30:45Z |
+
+Run URL: https://github.com/ZianConradie/FeatherBrowser/actions/runs/50770431496
 
 ### Dependency licensing and attribution
 
@@ -141,7 +176,8 @@ later capability behavior was added.
 - `go mod verify`: all modules verified.
 - `govulncheck` (via `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`,
   tool v1.11.0, no system-wide install, `go.mod`/`go.sum` unchanged):
-  **No vulnerabilities found.** CI now also pins this tool version.
+  **No vulnerabilities found.** CI also pins this tool version and runs it with
+  patched Go 1.27.5.
 - No other third-party dependencies; Go standard library used otherwise.
 
 ## Independent audit findings and corrections
@@ -236,12 +272,30 @@ loopback/in-process measurements only; they do not measure live Internet access
 and are not committed as release thresholds. The pre-audit baseline files were
 not overwritten.
 
+## Verification after CI repairs (commit `fda7518`, Linux/amd64, Go 1.27.5)
+
+Commands executed successfully after the CI fixes:
+
+```sh
+gofmt -l .                      # no output
+go mod verify                   # all modules verified
+go vet ./...                    # pass
+go build ./...                  # pass
+go test -count=1 ./...          # all packages pass
+go test -race -count=1 ./...    # all packages pass
+GOOS=windows GOARCH=amd64 go build ./...   # supplemental cross-build
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...   # No vulnerabilities found.
+```
+
+Cross-builds are supplemental compile checks only and are not a substitute for
+the native GitHub Actions qualification run recorded above.
+
 ## Limitations and intentionally deferred work
 
-- Native Linux/Windows/macOS CI results are **outstanding**; local verification
-  was Linux/amd64 Go 1.27.5 only. `go.mod` targets Go 1.24.0 for the test matrix;
-  CI will be the first native check on Windows/macOS and Go 1.24.0. The new
-  vulnerability job uses Go 1.26.0 because govulncheck v1.11.0 requires it.
+- Native qualification is recorded above for Linux, Windows and macOS on Go
+  1.24.0 (test matrix) and Go 1.27.5 (vulnerability job). Local verification
+  was Linux/amd64 Go 1.27.5 only; `go.mod` retains the Go 1.24.0 language
+  baseline.
 - Search, extraction, storage/cache, browsing, crawling, HTTP API, MCP, logging
   pipeline/redaction, proxies and later milestones are not implemented.
 - Proxy environment variables and proxy routing are not enabled; when added,
@@ -258,21 +312,22 @@ not overwritten.
   yet; those arrive with the relevant capabilities.
 - Benchmark regression gates and CI benchmark smoke jobs are not configured yet;
   methodology and baseline scaffolding exist and avoid arbitrary timing gates.
-- Milestone 1 can only be claimed fully qualified after native CI runs on all
-  three OS targets and any platform-specific failures are addressed.
+- Milestone 1 is qualified by native CI run 50770431496 on commit `fda7518`;
+  documentation-only updates after that commit are verified by the same
+  workflow.
 
 ## Milestone 1 acceptance mapping
 
 | Acceptance criterion | Status |
 |---|---|
-| Clean checkout builds/tests natively on all three OS CI targets | Workflow added (including race and pinned vulnerability jobs); **pending actual CI execution** |
+| Clean checkout builds/tests natively on all three OS CI targets | **Qualified:** GitHub Actions run 50770431496 passed Linux, Windows and macOS tests plus race and vulnerability jobs on commit `fda7518` |
 | Config precedence request/CLI > environment > TOML > defaults specified/tested; no-config startup works | Locally verified for every field by tests |
 | Shared request handling bounded timeouts/cancellation | Locally verified by tests (including queued wait and resolution cancellation) |
 | TLS verification tests | Locally verified by tests (default rejection, custom CA, CA size bound) |
 | Private-network protection tests | Locally verified by tests (classification, blocking, reserved ranges, no-request proof) |
 | Offline test proves no external requests | Locally verified by tests (`ErrOffline` before DNS; zero local server hits) |
 | Dependency licenses recorded | Complete (`THIRD_PARTY_NOTICES.md`, `licenses/`, audit doc) |
-| Dependency vulnerability check | Local govulncheck v1.11.0: no vulnerabilities; CI job added but not yet run |
+| Dependency vulnerability check | **Passed:** govulncheck v1.11.0 with patched Go 1.27.5 reported no vulnerabilities locally and in CI run 50770431496 |
 | Deterministic tests do not require live websites | Complete; local servers and fixtures only |
 | Benchmark instructions capture environment and raw results | Complete (`docs/benchmark-methodology.md`, pre- and post-audit raw files) |
 | No numerical speed target | Confirmed; no claims or thresholds |
