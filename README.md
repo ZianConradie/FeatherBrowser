@@ -40,11 +40,11 @@ optional Chromium sessions are available through the CLI and Go API.
 Native Windows and macOS browser qualification remains outstanding. See the
 [Milestone 5 report](docs/milestone5-report.md).
 
-**Milestone 6 — Crawling: locally implemented and verified.** Scoped,
+**Milestone 6 — Crawling: native implementation CI passed.** Scoped,
 robots-aware crawls support bounded scheduling, sitemap discovery, local
 recall and background control. See the [crawl guide](docs/crawl-usage.md) and
-[verification report](docs/milestone6-report.md). Native CI qualification
-remains outstanding.
+[verification report](docs/milestone6-report.md) for native CI evidence and
+remaining limitations.
 
 
 ```sh

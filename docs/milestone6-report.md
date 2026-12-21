@@ -4,9 +4,9 @@
 
 The implementation was audited against [ROADMAP](../ROADMAP.md) and
 [SPEC](../SPEC.md) on Linux amd64, based on
-`caef230b3adbab7d84a8c96c74f653e32d6d1564`. The corrected working tree
-passes the local checks below. Native CI qualification of these uncommitted
-changes remains outstanding.
+`caef230b3adbab7d84a8c96c74f653e32d6d1564`. The corrected implementation
+passes the local checks below and the native implementation CI run recorded
+in the qualification evidence section.
 
 ## Findings and corrections
 
@@ -38,8 +38,8 @@ the validated address.
 | Background lifecycle | Start, snapshot, pause/drain, resume and cancel tests, including sitemap pause and CLI JSON lines. Process termination loses the frontier. |
 | Cross-domain policy and partial failure | Tests cover denied redirects, private-network rejection, robots failures, retries and structured per-URL errors. |
 
-The locally verifiable criteria have evidence above. Native CI qualification
-remains outstanding, including execution on Windows and macOS.
+The locally verifiable criteria have evidence above. Native execution results
+are recorded in the qualification evidence section.
 
 ## Security and limitations
 
@@ -112,3 +112,23 @@ sampled high-water observation, not a per-operation memory guarantee.
 
 No new modules were introduced. Existing x/net HTML charset/tokenization and
 public-suffix support remain covered by the BSD-3-Clause notices.
+
+## Native qualification evidence
+
+Implementation commit `57e182cde3c01e1139fdf81f8e2bd2dc795c3a1a` passed
+[CI run 50898791160](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50898791160).
+The run checked this exact SHA. Native job results were as follows.
+
+| Check | Ubuntu | Windows | macOS Intel |
+|---|---|---|---|
+| Formatting, modules, vet, build, full tests | Passed | Passed | Passed |
+| Race tests | Passed | Passed | Passed |
+| Sandboxed Chromium tests | Passed | Passed | Passed |
+
+The Ubuntu vulnerability scan passed. The native Chromium job logs show
+`TestChromiumCrawlGuard` passing on each platform, alongside the browser
+integration tests. These results establish native execution on the hosted
+runners, with the application-level isolation limitations described above.
+
+The final documentation revision and its CI result are recorded in the
+qualification evidence addendum after the documentation commit is tested.
