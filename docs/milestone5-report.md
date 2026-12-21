@@ -312,8 +312,11 @@ startup guards. Test assertions and production limits were retained.
 
 The required native CI jobs and actual Chromium tests pass for the
 qualification commit. The earlier independent audit and local fuzz results
-remain recorded above. The final documentation commit is verified in its own
-CI run. Native coverage is limited to the runner architectures shown here,
+remain recorded above. Documentation commit
+`3020a140a595800254ecb58c9b0c11d6178fe121` passed all eight jobs in
+[its native CI run](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50888473814).
+This final evidence update is verified in its own CI run. Native coverage
+is limited to the runner architectures shown here,
 including Intel macOS.
 
 The security boundaries retain the limitations described in the audit.
