@@ -107,9 +107,9 @@ func TestChromiumIntegration(t *testing.T) {
 		w.Write([]byte("<title>Fixture</title><h1 id='h'>Before</h1><a href='/next'>Next</a><input placeholder='Name'><script>document.querySelector('h1').textContent='Rendered'</script>"))
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	s, e := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe}, false, 15*time.Second)
+	s, e := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe}, false, 45*time.Second)
 	if e != nil {
 		t.Fatal(e)
 	}

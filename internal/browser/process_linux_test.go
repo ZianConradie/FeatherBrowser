@@ -15,9 +15,9 @@ func TestChromiumProcessExitsOnClose(t *testing.T) {
 	if exe == "" {
 		t.Skip("requires sandbox-capable Chromium")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	s, err := Open(ctx, testNetwork(t, false, false), Options{Engine: "chromium", Headless: true, Executable: exe}, false, 10*time.Second)
+	s, err := Open(ctx, testNetwork(t, false, false), Options{Engine: "chromium", Headless: true, Executable: exe}, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

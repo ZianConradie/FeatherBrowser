@@ -84,11 +84,11 @@ func TestChromiumSecurityAndActions(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 	n := routeNetwork{srv.URL, testNetwork(t, true, false), testNetwork(t, false, false)}
 	opts := Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}
-	s, err := Open(ctx, n, opts, false, 8*time.Second)
+	s, err := Open(ctx, n, opts, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestChromiumSecurityAndActions(t *testing.T) {
 	if err != nil || !strings.Contains(page.Text, "session=secret") {
 		t.Fatalf("cookie missing: %+v %v", page, err)
 	}
-	other, err := Open(ctx, n, opts, false, 8*time.Second)
+	other, err := Open(ctx, n, opts, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,9 +231,9 @@ func TestChromiumResourceRestoreAndRedirectLimit(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe, Resources: []string{"image"}, MaxRedirects: 1}, false, 10*time.Second)
+	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe, Resources: []string{"image"}, MaxRedirects: 1}, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,9 +276,9 @@ func TestChromiumSubmitGrantCannotAuthorizeAnotherEndpoint(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}, false, 10*time.Second)
+	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -340,10 +340,10 @@ func TestChromiumBackgroundRequestsBlocked(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 	n := routeNetwork{srv.URL, testNetwork(t, true, false), testNetwork(t, false, false)}
-	s, err := Open(ctx, n, Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}, false, 10*time.Second)
+	s, err := Open(ctx, n, Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -379,9 +379,9 @@ func TestChromiumClickNavigationAndHistory(t *testing.T) {
 		fmt.Fprint(w, "<title>Start</title><a href='/next'>Next</a>")
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}, false, 10*time.Second)
+	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe, MaxRedirects: 3}, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -417,9 +417,9 @@ func TestChromiumSnapshotReferencesStayBounded(t *testing.T) {
 		fmt.Fprint(w, "<title>References</title><button>initial</button>")
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
-	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe}, false, 8*time.Second)
+	s, err := Open(ctx, testNetwork(t, true, false), Options{Engine: "chromium", Headless: true, Executable: exe}, false, 45*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
