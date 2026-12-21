@@ -1,12 +1,9 @@
-# Architecture (Milestone 3 — Extraction)
+# Architecture
 
-Status: Milestone 3 Extraction and Milestone 2 Search are implemented and
-locally verified on top of the Milestone 1 shared foundation. This document
-describes current module boundaries and behaviors. Later capabilities
-(persistence/differential storage, browser, crawling, HTTP API, MCP) remain
-governed by `SPEC.md` and `ROADMAP.md` and are not implemented yet. See
-`docs/milestone3-report.md` for extraction evidence/limitations and
-`docs/milestone2-report.md` for search evidence/limitations.
+Milestones 1–4 provide the shared foundation, search, extraction and local
+storage. See [Milestone 4 evidence](milestone4-report.md) and
+[Milestone 3 limitations](milestone3-report.md). Browser and crawl engines,
+HTTP and MCP remain future capabilities.
 
 ## Module layout
 
@@ -19,7 +16,7 @@ FeatherBrowser/
 │   ├── network/              # Shared bounded HTTP client (HTTP/1.1 and HTTP/2 via Go transport)
 │   ├── search/               # Search providers, adaptive orchestration, RRF, URL normalization, TTL cache
 │   ├── extract/              # Staged extraction/conversion pipeline, format parsers, strategies, renderers
-│   ├── storage/              # Skeleton for Milestone 4 (storage choice provisional)
+│   ├── storage/              # Transactional SQLite cache, revisions and local FTS
 │   ├── browser/              # Skeleton for Milestone 5 (engines provisional)
 │   ├── crawl/                # Skeleton for Milestone 6
 │   └── optimize/             # Skeleton for later character optimization work
@@ -73,6 +70,8 @@ FEATHERBROWSER_EXTRACT_FORMAT
 FEATHERBROWSER_EXTRACT_MAX_CHARS
 FEATHERBROWSER_CACHE_ENABLED
 FEATHERBROWSER_CACHE_TTL
+FEATHERBROWSER_CACHE_DIR
+FEATHERBROWSER_CACHE_MODE
 FEATHERBROWSER_BROWSER_ENGINE
 FEATHERBROWSER_BROWSER_HEADLESS
 FEATHERBROWSER_LOGGING_LEVEL
@@ -167,18 +166,10 @@ appear in ordinary output or logs.
   no provider and return `NO_PROVIDER` rather than false support. Wikipedia/
   Wikinews/GitHub/Stack Exchange/FreeSerp/Tavily mappings are documented in
   `docs/milestone2-report.md`.
-- **Cache:** in-memory exact-request TTL cache defaulting to 24h (`cache.ttl`),
-  max 1024 entries, key including exact query/mode/category/depth/max_results/
-  providers in request order with collision-safe encoding. Only non-partial
-  successful responses are cached; force-refresh bypasses and refreshes; hits
-  preserve original UTC `retrieved_at`; cache statuses are `hit`, `miss`,
-  `bypass`, `disabled`. When `cache.dir` is set, a bounded validated search-only
-  disk cache (atomic temp-write/rename, 0600 files in a 0700 directory, 1024
-  entries / 16 MiB / 1 MiB record caps, SHA-256 request-key filenames) is shared
-  across processes; the CLI defaults it to `<UserCacheDir>/featherbrowser/
-  search-cache`, while the Go library stays in-memory unless configured. Partial
-  successes and failures are never cached as success. Cache persistence is
-  limited to search responses, not the future general storage architecture.
+- **Cache:** exact request identities include query, mode, category, depth,
+  result count and providers. Successful non-partial responses use the shared
+  store, default TTL 24h. Force refresh bypasses the cache. Offline hits may be
+  expired and are marked stale; offline misses never invoke providers.
 - **Networking:** shared client applies timeouts, byte/decompression/redirect/
   concurrency limits, offline/private-network blocking, bounded retries for safe
   read-only requests (max 3 attempts, 200 ms base backoff capped at 2 s;
@@ -199,7 +190,7 @@ appear in ordinary output or logs.
 `internal/extract` implements the approved staged pipeline
 `fetch → parse → clean → extract → normalize → optimize → render`:
 
-- **Fetch:** `Fetcher` abstraction; `NetworkFetcher` wraps the shared bounded
+- **Fetch:** `Fetcher` abstraction; the storage-aware fetcher wraps the shared bounded
   `internal/network.Client`, so offline mode, private-network blocking, TLS
   verification, timeouts, byte/decompression/redirect/concurrency limits,
   retries, Retry-After and per-domain limits apply unchanged. Non-2xx responses
@@ -267,7 +258,7 @@ appear in ordinary output or logs.
   omission list, page/total pages and character size. Optional diagnostics are
   omitted by default and include original bytes, extracted/output characters,
   budget, strategy method, source format, block/section counts, budget
-  truncation flag, query match flag, browser/cache flags (false), fetch/parse/
+  truncation flag, query match flag, browser/cache flags, fetch/parse/
   total durations, raw encoding and warnings. No authentication material is
   exposed by extraction; fetched content (including prompt-injection-like text)
   is treated as untrusted data and emitted only as escaped/Markdown content.
@@ -275,12 +266,12 @@ appear in ordinary output or logs.
 Known Milestone 3 extraction limitations are recorded in
 `docs/milestone3-report.md`: no browser/JS rendering, no OCR for scanned PDFs,
 no legacy binary `.doc`/`.ppt` or ODT support, no embedded-object/media binary
-extraction, and differential extraction/storage remains Milestone 4.
+extraction, and PDF parser resource isolation is not guaranteed.
 
 ## Interfaces
 
-- CLI: `featherbrowser search`, `extract`, `config`, `doctor`, `version` are
-  functional; `browse`, `crawl`, `cache`, `session`, `serve`, `mcp` remain
+- CLI: `featherbrowser search`, `extract`, `cache`, `config`, `doctor`, `version` are
+  functional; `browse`, `crawl`, `session`, `serve`, `mcp` remain
   explicit `NOT_IMPLEMENTED` stubs.
   Search flags: `--mode`, `--providers`, `--category`, `--depth`,
   `--max-results`, `--force-refresh`, `--attribution`, `--json` plus common
@@ -319,12 +310,40 @@ extraction, and differential extraction/storage remains Milestone 4.
   `CANCELED`, `PROVIDER_UNAVAILABLE`, `PROVIDER_ERROR`,
   `INVALID_PROVIDER_RESPONSE` and `UNSUPPORTED_CATEGORY`.
 
+## Shared storage
+
+`internal/storage` uses SQLite transactions, a versioned schema, FTS5
+and compressed, checksummed payloads. Schema v2 prevents older in-flight writes
+from undoing a clear or no-store invalidation. One process-local connection serializes
+operations, while SQLite WAL coordinates local processes. A separate anchored
+in-memory database holds private requests and authorization-specific entries.
+Private mode keeps all storage in memory. Stateless mode and disabled caching
+bypass storage. The library defaults to memory when no directory is specified;
+the CLI uses the user cache directory. Existing Milestone 2 JSON cache files
+are left untouched and are not imported.
+
+Extraction validates cached HTTP responses using ETag and Last-Modified when
+available, and otherwise observes the configured TTL and supported cache
+controls. Responses marked no-store, private on a public request, or varying
+on unsupported headers are not indexed. Document revisions contain cleaned
+full plain text and provenance. Search uses FTS5 literal terms and returns
+bounded excerpts. Revision retention and LRU eviction run in the same
+transaction as writes. Explicit recall returns complete indexed text.
+Offline extraction reads cached source data and marks it potentially stale.
+No browser engine exists yet, so browser-originated traffic cannot occur;
+future engines must enforce the offline policy independently.
+
+Limits apply to logical entries, payloads, expansion and database pages.
+SQLite WAL, indexes, free pages and filesystem overhead can exceed the logical
+quota. Clear removes logical records, including private records in that client.
+It does not promise secure erasure from disk, backups or other processes.
+Use a local filesystem with working SQLite locking. A corrupt database is
+reported without automatic deletion. Back it up before manually moving it
+and its SQLite sidecars aside.
+
 ## Intentionally not implemented yet
 
-General shared cache and storage (beyond the search-only response disk cache),
-ETag/Last-Modified validation and differential extraction/revisions, browser
-engines, crawling, HTTP API, MCP, logging output pipeline, proxies, persistent
-cross-process adaptive statistics/cooldowns, image/video search providers,
-content-based deduplication, browser-based dynamic pages, OCR/scanned PDFs,
-legacy binary Office formats, and all other later milestone capabilities. No
-unverified performance claims are made.
+Browser engines, crawling, HTTP API, MCP, proxy support, persistent adaptive
+statistics, image/video search providers, OCR and legacy binary Office
+formats remain future work. PDF parsing retains the resource-exhaustion
+limitation documented in [Milestone 3](milestone3-report.md).

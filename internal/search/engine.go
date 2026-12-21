@@ -2,6 +2,9 @@ package search
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -12,6 +15,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/ZianConradie/FeatherBrowser/internal/config"
+	"github.com/ZianConradie/FeatherBrowser/internal/security"
+	"github.com/ZianConradie/FeatherBrowser/internal/storage"
 )
 
 // AllProvidersError reports that every attempted provider failed.
@@ -43,6 +48,7 @@ func (e *AllProvidersError) Unwrap() error { return ErrAllProvidersFailed }
 type EngineOptions struct {
 	Config    config.Config
 	Providers []Provider
+	Store     *storage.Store
 	// Now overrides the clock for deterministic tests. The default is time.Now.
 	Now func() time.Time
 }
@@ -55,6 +61,7 @@ type Engine struct {
 	byName        map[string]Provider
 	providerOrder []string
 	cache         *searchCache
+	store         *storage.Store
 	stats         *statsTracker
 	now           func() time.Time
 	clockMu       sync.Mutex
@@ -104,6 +111,7 @@ func NewEngine(opts EngineOptions) (*Engine, error) {
 		byName:        byName,
 		providerOrder: names,
 		cache:         newSearchCache(cfg.Cache.Dir),
+		store:         opts.Store,
 		stats:         newStatsTracker(names),
 		now:           now,
 		sem:           make(chan struct{}, concurrency),
@@ -265,11 +273,22 @@ func (e *Engine) Search(ctx context.Context, request Request) (Response, error) 
 		cacheStatus = CacheStatusDisabled
 	} else if eff.ForceRefresh {
 		cacheStatus = CacheStatusBypass
-	} else if cached, ok := e.cache.get(key, startTime); ok {
+	} else if cached, stale, ok := e.cached(ctx, key, startTime); ok {
 		cached.CacheStatus = CacheStatusHit
+		cached.Stale = stale
 		return cached, nil
 	}
+	if e.cfg.Security.Offline {
+		return Response{}, security.ErrOffline
+	}
 
+	var generation int64
+	var canStore bool
+	if e.store != nil && e.cfg.Cache.Enabled {
+		var genErr error
+		generation, genErr = e.store.Generation(ctx)
+		canStore = genErr == nil
+	}
 	results, statuses, partial, err := e.runProviders(ctx, eff)
 	if err != nil {
 		return Response{}, err
@@ -291,7 +310,17 @@ func (e *Engine) Search(ctx context.Context, request Request) (Response, error) 
 		Providers:   statuses,
 	}
 	if e.cfg.Cache.Enabled && !partial {
-		e.cache.put(key, response, retrievedAt, e.cfg.Cache.TTL.Duration())
+		if e.store != nil {
+			data, err := json.Marshal(response)
+			if err == nil && canStore {
+				_ = e.store.PutIfCurrent(ctx, storage.Record{Kind: "search", Key: sharedKey(key), Data: data, Updated: retrievedAt, Expires: retrievedAt.Add(e.cfg.Cache.TTL.Duration())}, generation)
+			}
+		} else {
+			e.cache.put(key, response, retrievedAt, e.cfg.Cache.TTL.Duration())
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return Response{}, err
 	}
 	return response, nil
 }
@@ -590,4 +619,24 @@ func truncateText(value string, maxRunes int) string {
 		return value
 	}
 	return string(runes[:maxRunes])
+}
+
+func sharedKey(key string) string {
+	sum := sha256.Sum256([]byte(key))
+	return hex.EncodeToString(sum[:])
+}
+func (e *Engine) cached(ctx context.Context, key string, now time.Time) (Response, bool, bool) {
+	if e.store == nil {
+		r, ok := e.cache.get(key, now)
+		return r, false, ok
+	}
+	r, err := e.store.Get(ctx, "search", sharedKey(key), "", e.cfg.Security.Offline)
+	if err != nil {
+		return Response{}, false, false
+	}
+	var response Response
+	if json.Unmarshal(r.Data, &response) != nil || !validCachedResponse(response) {
+		return Response{}, false, false
+	}
+	return sanitizeCachedResponse(response), e.cfg.Security.Offline || (!r.Expires.IsZero() && !now.Before(r.Expires)), true
 }

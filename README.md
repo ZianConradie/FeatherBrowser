@@ -33,6 +33,8 @@ The intended interface priority is CLI → Go library → localhost HTTP API →
 
 **Milestone 3 — Extraction: native CI passed.** The CLI and Go library support structured extraction and conversion with character budgets, pagination and source attribution. Implementation commit `d91cdaff` passed [native CI](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50823998873). See the [qualification report](docs/milestone3-report.md) for evidence and the PDF resource-exhaustion limitation. Browsing and crawling remain unimplemented.
 
+**Milestone 4 — Storage: implemented and locally verified.** Shared persistent or client-local caching, document revisions, local search, recall and offline retrieval are available. Native CI qualification for these changes remains outstanding. See the [storage report](docs/milestone4-report.md).
+
 ```sh
 featherbrowser search "golang context cancellation"
 featherbrowser search --mode selected --providers wikipedia --json "Go programming language"
@@ -44,6 +46,16 @@ FeatherBrowser v0.1.0 remains the standalone project target; versioning follows 
 ### FeatherAgent is a separate integration
 
 Standalone **FeatherBrowser v0.1.0** is a general independent product. **FeatherAgent v0.7.0** is a separately versioned consumer/integration target. The intended integration copies, adapts and strips required FeatherBrowser components into FeatherAgent; users should not need a separate FeatherBrowser installation to use the bundled integration. Exact upstream version, commit and modifications must be recorded. DDGS replacement is conditional on demonstrated search quality and reliability. Integration requirements are described in [SPEC.md](SPEC.md), including FeatherAgent issue #1’s runtime integration, search/extraction replacement, quality/reliability, selective retrieval, attribution, caching and PDF ingestion goals.
+
+## Storage examples
+
+~~~sh
+featherbrowser cache stats
+featherbrowser cache search "documentation"
+featherbrowser cache recall doc_ID rev_ID
+featherbrowser cache diff doc_ID rev_OLD rev_NEW
+featherbrowser extract --offline https://example.org/
+~~~
 
 ## License
 

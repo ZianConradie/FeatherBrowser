@@ -251,6 +251,7 @@ func applyEnvironment(cfg *Config, getenv func(string) (string, bool)) error {
 			cfg.Cache.TTL = Duration(d)
 			return nil
 		}},
+		{"FEATHERBROWSER_CACHE_MODE", func(v string) error { cfg.Cache.Mode = v; return nil }},
 		{"FEATHERBROWSER_CACHE_DIR", func(v string) error {
 			cfg.Cache.Dir = v
 			return nil

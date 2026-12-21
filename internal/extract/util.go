@@ -136,6 +136,8 @@ func normalizeDocumentURL(raw string) string {
 	return parsed.String()
 }
 
+// DocumentID returns the stable identifier used by extraction for a URL.
+func DocumentID(rawURL string) string { return documentID(rawURL) }
 func documentID(rawURL string) string {
 	return "doc_" + hashShort(normalizeDocumentURL(rawURL), 16)
 }

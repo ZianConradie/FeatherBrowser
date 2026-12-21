@@ -112,6 +112,10 @@ func New(cfg config.Config) (*Client, error) {
 			if _, err := security.ValidateURL(req.URL.String()); err != nil {
 				return fmt.Errorf("%w: %v", ErrInvalidRedirect, err)
 			}
+			if len(via) > 0 && (req.URL.Scheme != via[0].URL.Scheme || req.URL.Host != via[0].URL.Host) {
+				req.Header.Del("Authorization")
+				req.Header.Del("Cookie")
+			}
 			return nil
 		},
 	}

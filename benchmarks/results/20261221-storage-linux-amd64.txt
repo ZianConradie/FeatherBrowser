@@ -1,0 +1,11 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/storage
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkLayout/inline/write-8         	      20	    914448 ns/op	  36.39 MB/s	 1080026 B/op	      74 allocs/op
+BenchmarkLayout/inline/read-8          	      20	    177831 ns/op	 187.14 MB/s	  172794 B/op	      79 allocs/op
+BenchmarkLayout/sidecar/write-8        	      20	   1560387 ns/op	  21.33 MB/s	 2156229 B/op	     102 allocs/op
+BenchmarkLayout/sidecar/read-8         	      20	    304031 ns/op	 109.46 MB/s	  215287 B/op	     105 allocs/op
+BenchmarkStoreSearch-8                 	      20	    208426 ns/op	    3346 B/op	      64 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.294s

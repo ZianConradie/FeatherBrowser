@@ -167,6 +167,7 @@ type Response struct {
 	Partial     bool             `json:"partial,omitempty"`
 	RetrievedAt time.Time        `json:"retrieved_at"`
 	CacheStatus string           `json:"cache_status"`
+	Stale       bool             `json:"stale,omitempty"`
 	Providers   []ProviderStatus `json:"providers,omitempty"`
 }
 

@@ -1,0 +1,21 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/storage
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkLayout/inline/write-8         	      20	   1117550 ns/op	  29.78 MB/s	 1079889 B/op	      74 allocs/op
+BenchmarkLayout/inline/write-8         	      20	   1017483 ns/op	  32.71 MB/s	 1078911 B/op	      73 allocs/op
+BenchmarkLayout/inline/write-8         	      20	   1158125 ns/op	  28.74 MB/s	 1079370 B/op	      73 allocs/op
+BenchmarkLayout/inline/read-8          	      20	    234064 ns/op	 142.18 MB/s	  173217 B/op	      82 allocs/op
+BenchmarkLayout/inline/read-8          	      20	    181896 ns/op	 182.96 MB/s	  173216 B/op	      82 allocs/op
+BenchmarkLayout/inline/read-8          	      20	    160515 ns/op	 207.33 MB/s	  173219 B/op	      82 allocs/op
+BenchmarkLayout/sidecar/write-8        	      20	   1513085 ns/op	  21.99 MB/s	 2155916 B/op	     101 allocs/op
+BenchmarkLayout/sidecar/write-8        	      20	   1731093 ns/op	  19.22 MB/s	 2155775 B/op	     101 allocs/op
+BenchmarkLayout/sidecar/write-8        	      20	   1508287 ns/op	  22.06 MB/s	 2155723 B/op	     100 allocs/op
+BenchmarkLayout/sidecar/read-8         	      20	    340823 ns/op	  97.65 MB/s	  215702 B/op	     107 allocs/op
+BenchmarkLayout/sidecar/read-8         	      20	    303496 ns/op	 109.66 MB/s	  215712 B/op	     108 allocs/op
+BenchmarkLayout/sidecar/read-8         	      20	    155353 ns/op	 214.22 MB/s	  215641 B/op	     107 allocs/op
+BenchmarkStoreSearch-8                 	      20	    617452 ns/op	    3344 B/op	      64 allocs/op
+BenchmarkStoreSearch-8                 	      20	    219760 ns/op	    3348 B/op	      64 allocs/op
+BenchmarkStoreSearch-8                 	      20	    255528 ns/op	    3344 B/op	      64 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.595s

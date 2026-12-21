@@ -22,6 +22,31 @@ dependencies must have compatible licenses and retain required attribution.
 BSD-3-Clause notices; the complete upstream license texts are retained verbatim
 in `licenses/`.
 
-No other third-party modules are required for the build. The Go standard
+The Go standard
 library is used under the Go project's BSD-style license and is not vendored in
 this repository.
+
+## Storage dependencies
+
+Milestone 4 adds the following pinned modules. The license files below are
+copied from the corresponding module versions. SQLite itself is public
+domain. The upstream driver’s flattened notices include additional embedded
+and optional components and their attribution.
+
+| Module | Version | License | License copy |
+|---|---|---|---|
+| `modernc.org/sqlite` | v1.64.0 | BSD-3-Clause; SQLite public domain | [driver](licenses/modernc.org-sqlite-v1.64.0-LICENSE), [SQLite](licenses/modernc.org-sqlite-v1.64.0-LICENSE-SQLITE), [third-party notices](licenses/modernc.org-sqlite-v1.64.0-LICENSE-3RD-PARTY.md) |
+| `modernc.org/libc` | v1.80.1 | BSD-3-Clause, inherited notices | [license](licenses/modernc.org-libc-v1.80.1-LICENSE), [notices](licenses/modernc.org-libc-v1.80.1-LICENSE-3RD-PARTY.md) |
+| `modernc.org/mathutil` | v1.7.1 | BSD-3-Clause | [license](licenses/modernc.org-mathutil-v1.7.1-LICENSE) |
+| `modernc.org/memory` | v1.12.1 | BSD-3-Clause, inherited notices | [license](licenses/modernc.org-memory-v1.12.1-LICENSE), [Go notice](licenses/modernc.org-memory-v1.12.1-LICENSE-GO), [mmap notice](licenses/modernc.org-memory-v1.12.1-LICENSE-MMAP-GO) |
+| `github.com/dustin/go-humanize` | v1.1.0 | MIT | [license](licenses/github.com-dustin-go-humanize-v1.1.0-LICENSE) |
+| `github.com/google/uuid` | v1.6.0 | BSD-3-Clause | [license](licenses/github.com-google-uuid-v1.6.0-LICENSE) |
+| `github.com/mattn/go-isatty` | v0.0.24 | MIT | [license](licenses/github.com-mattn-go-isatty-v0.0.24-LICENSE) |
+| `github.com/ncruces/go-strftime` | v1.1.0 | MIT | [license](licenses/github.com-ncruces-go-strftime-v1.1.0-LICENSE) |
+| `github.com/remyoudompheng/bigfft` | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | [license](licenses/github.com-remyoudompheng-bigfft-LICENSE) |
+| `golang.org/x/sys` | v0.50.0 | BSD-3-Clause | [license](licenses/golang.org-x-sys-v0.50.0-LICENSE) |
+
+The driver’s [optional sqlite-vec license](licenses/modernc.org-sqlite-v1.64.0-LICENSE-SQLITE_VEC)
+is retained with its upstream notices. FeatherBrowser does not import the
+vector extension. Build-only module graph entries are recorded in `go.sum`;
+this table covers modules linked by the supported platform builds.

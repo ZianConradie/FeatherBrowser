@@ -1,0 +1,63 @@
+=== go version ===
+go version go1.27.5-X:nodwarf5 linux/amd64
+exit: 0
+=== bash -c files=$(gofmt -l .); test -z "$files" || { echo "$files"; exit 1; } ===
+exit: 0
+=== go mod verify ===
+all modules verified
+exit: 0
+=== go vet ./... ===
+exit: 0
+=== go build ./... ===
+exit: 0
+=== go test -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.260s
+?   	github.com/ZianConradie/FeatherBrowser/internal/browser	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.013s
+?   	github.com/ZianConradie/FeatherBrowser/internal/crawl	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.346s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.243s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.641s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.065s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.193s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.170s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.070s
+exit: 0
+=== go test -race -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	3.110s
+?   	github.com/ZianConradie/FeatherBrowser/internal/browser	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	1.072s
+?   	github.com/ZianConradie/FeatherBrowser/internal/crawl	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	3.413s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	2.532s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	5.815s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	1.356s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	1.911s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	2.177s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	2.046s
+exit: 0
+=== env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./... ===
+exit: 0
+=== env GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build ./... ===
+exit: 0
+=== go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... ===
+No vulnerabilities found.
+exit: 0
+=== env GOTOOLCHAIN=go1.26.0 go test -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.241s
+?   	github.com/ZianConradie/FeatherBrowser/internal/browser	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.017s
+?   	github.com/ZianConradie/FeatherBrowser/internal/crawl	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.370s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.227s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.637s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.069s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.148s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.151s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.091s
+exit: 0
+=== git diff --check ===
+exit: 0

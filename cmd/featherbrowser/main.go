@@ -31,7 +31,6 @@ const (
 var stubCommands = map[string]bool{
 	"browse":  true,
 	"crawl":   true,
-	"cache":   true,
 	"session": true,
 	"serve":   true,
 	"mcp":     true,
@@ -71,6 +70,8 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 		return exitOK
 	case "search":
 		return runSearchCommand(args[1:], stdout, stderr, lookupEnv)
+	case "cache":
+		return runCacheCommand(args[1:], stdout, stderr, lookupEnv)
 	case "extract":
 		return runExtractCommand(args[1:], stdout, stderr, lookupEnv)
 	case "config", "doctor":
@@ -144,10 +145,11 @@ Usage:
 Commands:
   search    Search using adaptive metasearch providers
   extract   Fetch and extract structured content from a URL
+  cache     Inspect, search and clear local storage
   config    Show effective configuration (default TOML; use --json for JSON)
   doctor    Diagnose foundation readiness and optional dependencies
   version   Show version
-  browse, crawl, cache, session, serve, mcp
+  browse, crawl, session, serve, mcp
             Interface skeletons; not implemented yet
 
 Common options:
@@ -200,6 +202,7 @@ type commonFlags struct {
 	includeComments   bool
 	includeNavigation bool
 	diagnostics       bool
+	private           bool
 }
 
 type stringListFlag []string
@@ -252,7 +255,7 @@ var searchValueFlags = map[string]bool{
 	"config": true, "timeout": true, "max-response-bytes": true,
 	"max-decompressed-bytes": true, "max-redirects": true, "max-concurrent": true,
 	"tls-ca-file": true, "cache-dir": true, "log-level": true, "mode": true, "providers": true,
-	"category": true, "depth": true, "max-results": true,
+	"category": true, "depth": true, "max-results": true, "limit": true,
 }
 
 // reorderSearchArgs allows flags before or after the positional query while
@@ -365,6 +368,7 @@ func parseExtractFlags(args []string) (*commonFlags, error) {
 	fs.BoolVar(&flags.includeComments, "include-comments", false, "include comments sections")
 	fs.BoolVar(&flags.includeNavigation, "include-navigation", false, "include navigation elements when present")
 	fs.BoolVar(&flags.diagnostics, "diagnostics", false, "include optional diagnostics")
+	fs.BoolVar(&flags.private, "private", false, "keep extraction in client-local memory")
 	if err := fs.Parse(reorderExtractArgs(args)); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return &commonFlags{help: true}, nil
@@ -421,6 +425,7 @@ func runExtractCommand(args []string, stdout, stderr io.Writer, lookupEnv func(s
 
 	request := featherbrowser.ExtractRequest{
 		URL:               flags.positional[0],
+		Private:           flags.private,
 		IncludeComments:   flags.includeComments,
 		IncludeNavigation: flags.includeNavigation,
 		Diagnostics:       flags.diagnostics,
@@ -492,6 +497,7 @@ Extract options:
   --section ID                        Retrieve a specific section ID (repeatable)
   --include-comments                  Include comments sections
   --include-navigation                Include navigation sections
+  --private                           Keep results in client-local memory
   --diagnostics                       Include optional diagnostics (stderr in plain output)
   --json                              Machine-readable JSON response envelope
   --offline                           Prohibit all external network requests

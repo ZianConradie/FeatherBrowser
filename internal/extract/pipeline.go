@@ -117,6 +117,9 @@ func (p *Pipeline) Extract(ctx context.Context, request Request) (*Response, err
 		return nil, fmt.Errorf("%w: fetcher returned no response", ErrInvalidRequest)
 	}
 	retrievedAt := p.clock()
+	if !fetched.RetrievedAt.IsZero() {
+		retrievedAt = fetched.RetrievedAt
+	}
 	finalURL := fetched.FinalURL
 	if finalURL == "" {
 		finalURL = request.URL
@@ -237,10 +240,11 @@ func (p *Pipeline) Extract(ctx context.Context, request Request) (*Response, err
 	}
 
 	response := &Response{
-		URL:           request.URL,
-		FinalURL:      finalURL,
-		DocumentID:    doc.ID,
-		Revision:      doc.Revision,
+		URL:         request.URL,
+		FinalURL:    finalURL,
+		DocumentID:  doc.ID,
+		Revision:    doc.Revision,
+		CacheStatus: fetched.CacheStatus, Stale: fetched.Stale,
 		Title:         doc.Title,
 		Author:        doc.Author,
 		PublishedAt:   doc.PublishedAt,
@@ -281,7 +285,7 @@ func (p *Pipeline) Extract(ctx context.Context, request Request) (*Response, err
 			TruncatedByBudget: optimized.TruncatedByBudget,
 			QueryMatched:      optimized.QueryMatched,
 			BrowserUsed:       false,
-			CacheHit:          false,
+			CacheHit:          fetched.CacheStatus == "hit" || fetched.CacheStatus == "validated" || fetched.CacheStatus == "offline",
 			FetchDurationMS:   fetched.Duration.Milliseconds(),
 			ParseDurationMS:   parseDuration.Milliseconds(),
 			TotalDurationMS:   time.Since(started).Milliseconds(),
@@ -299,10 +303,11 @@ func (p *Pipeline) rawResponse(ctx context.Context, doc *Document, request Reque
 	}
 	content, encoding := rawContent(fetched.Body, fetched.ContentType)
 	response := &Response{
-		URL:          request.URL,
-		FinalURL:     doc.URL,
-		DocumentID:   doc.ID,
-		Revision:     doc.Revision,
+		URL:         request.URL,
+		FinalURL:    doc.URL,
+		DocumentID:  doc.ID,
+		Revision:    doc.Revision,
+		CacheStatus: fetched.CacheStatus, Stale: fetched.Stale,
 		RetrievedAt:  retrievedAt,
 		SourceFormat: doc.SourceFormat,
 		Format:       format,
@@ -330,6 +335,7 @@ func (p *Pipeline) rawResponse(ctx context.Context, doc *Document, request Reque
 			OutputChars:       response.CharacterSize,
 			MaxChars:          maxChars,
 			Method:            "raw",
+			CacheHit:          fetched.CacheStatus == "hit" || fetched.CacheStatus == "validated" || fetched.CacheStatus == "offline",
 			SourceFormat:      doc.SourceFormat,
 			RawEncoding:       encoding,
 			FetchDurationMS:   fetched.Duration.Milliseconds(),

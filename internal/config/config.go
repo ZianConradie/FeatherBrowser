@@ -129,14 +129,17 @@ type ExtractConfig struct {
 	MaxChars int    `toml:"max_chars" json:"max_chars"`
 }
 
-// CacheConfig contains local cache settings. Default TTL 24h is an approved
-// requirement; other values remain provisional defaults. Dir empty keeps the
-// Go library's search cache in memory only; when set, search responses use a
-// bounded search-only disk cache in that directory.
+// CacheConfig controls shared local storage. Empty Dir uses client-local
+// memory. Private mode ignores Dir, and stateless mode disables storage.
+// Limits and revision retention defaults are provisional.
 type CacheConfig struct {
-	Enabled bool     `toml:"enabled" json:"enabled"`
-	TTL     Duration `toml:"ttl" json:"ttl"`
-	Dir     string   `toml:"dir" json:"dir"`
+	Enabled    bool     `toml:"enabled" json:"enabled"`
+	TTL        Duration `toml:"ttl" json:"ttl"`
+	Dir        string   `toml:"dir" json:"dir"`
+	Mode       string   `toml:"mode" json:"mode"`
+	MaxBytes   int64    `toml:"max_bytes" json:"max_bytes"`
+	MaxEntries int      `toml:"max_entries" json:"max_entries"`
+	Revisions  int      `toml:"revisions" json:"revisions"`
 }
 
 // BrowserConfig contains browser settings. Browser engines arrive in Milestone 5.
@@ -185,8 +188,12 @@ func Default() Config {
 			MaxChars: 12000,
 		},
 		Cache: CacheConfig{
-			Enabled: true,
-			TTL:     Duration(24 * time.Hour),
+			Enabled:    true,
+			TTL:        Duration(24 * time.Hour),
+			Mode:       "auto",
+			MaxBytes:   256 << 20,
+			MaxEntries: 4096,
+			Revisions:  5,
 		},
 		Browser: BrowserConfig{
 			Engine:   "auto",
@@ -237,6 +244,14 @@ func (c Config) Validate() error {
 		return invalidf("extract.max_chars must be greater than zero")
 	}
 
+	switch c.Cache.Mode {
+	case "", "auto", "private", "stateless":
+	default:
+		return invalidf("cache.mode must be auto, private or stateless")
+	}
+	if c.Cache.MaxBytes < 0 || c.Cache.MaxEntries < 0 || c.Cache.Revisions < 0 {
+		return invalidf("cache limits must be nonnegative")
+	}
 	if c.Cache.TTL.Duration() <= 0 {
 		return invalidf("cache.ttl must be greater than zero")
 	}

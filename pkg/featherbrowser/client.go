@@ -14,6 +14,7 @@ import (
 	"github.com/ZianConradie/FeatherBrowser/internal/network"
 	"github.com/ZianConradie/FeatherBrowser/internal/search"
 	"github.com/ZianConradie/FeatherBrowser/internal/security"
+	"github.com/ZianConradie/FeatherBrowser/internal/storage"
 )
 
 // Config is FeatherBrowser's shared configuration model.
@@ -247,10 +248,12 @@ type DoctorReport struct {
 
 // Client is the public typed FeatherBrowser client.
 type Client struct {
-	cfg       Config
-	network   *network.Client
-	search    *search.Engine
-	extractor *extract.Pipeline
+	cfg          Config
+	network      *network.Client
+	search       *search.Engine
+	extractor    *extract.Pipeline
+	store        *storage.Store
+	privateStore *storage.Store
 }
 
 // New constructs a client from configuration with the default keyless search
@@ -278,23 +281,39 @@ func newClient(cfg Config, providers []SearchProvider) (*Client, error) {
 	if err != nil {
 		return nil, wrapConfigError(err)
 	}
+	store, privateStore, err := openStores(cfg)
+	if err != nil {
+		netClient.Close()
+		return nil, storageError(err)
+	}
 	if providers == nil {
 		providers = search.NewDefaultProviders(netClient)
 	}
+	searchCfg := cfg
+	if cfg.Cache.Mode == "stateless" {
+		searchCfg.Cache.Enabled = false
+	}
 	engine, err := search.NewEngine(search.EngineOptions{
-		Config:    cfg,
+		Config:    searchCfg,
 		Providers: providers,
+		Store:     store,
 	})
 	if err != nil {
 		_ = netClient.Close()
+		if store != nil {
+			store.Close()
+		}
+		if privateStore != nil {
+			privateStore.Close()
+		}
 		return nil, NewError("INVALID_CONFIG", err.Error(), false, err)
 	}
 	extractor := extract.NewPipeline(
-		extract.NetworkFetcher{Client: netClient},
+		&cachedFetcher{network: netClient, public: store, private: privateStore, ttl: cfg.Cache.TTL.Duration(), offline: cfg.Security.Offline, maxBytes: cfg.Network.MaxDecompressedBytes},
 		cfg.Extract.Format,
 		cfg.Extract.MaxChars,
 	)
-	return &Client{cfg: cfg, network: netClient, search: engine, extractor: extractor}, nil
+	return &Client{cfg: cfg, network: netClient, search: engine, extractor: extractor, store: store, privateStore: privateStore}, nil
 }
 
 // Config returns a copy of the client's effective configuration.
@@ -305,7 +324,15 @@ func (c *Client) Close() error {
 	if c == nil || c.network == nil {
 		return nil
 	}
-	return c.network.Close()
+	var errs []error
+	if c.store != nil {
+		errs = append(errs, c.store.Close())
+	}
+	if c.privateStore != nil {
+		errs = append(errs, c.privateStore.Close())
+	}
+	errs = append(errs, c.network.Close())
+	return errors.Join(errs...)
 }
 
 // Doctor reports foundation readiness and not-yet-implemented capabilities.
@@ -336,13 +363,17 @@ func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 		}
 	}
 	cacheDetail := "disabled"
-	if c.cfg.Cache.Enabled {
+	if c.cfg.Cache.Enabled && c.cfg.Cache.Mode != "stateless" {
 		cacheDetail = "enabled; TTL " + c.cfg.Cache.TTL.String()
-		if c.cfg.Cache.Dir != "" {
+		if c.cfg.Cache.Dir != "" && c.cfg.Cache.Mode != "private" {
 			cacheDetail += "; directory " + c.cfg.Cache.Dir
 		} else {
 			cacheDetail += " (in-memory session cache)"
 		}
+	}
+	storageStatus, storageDetail := "available", "local transactional storage"
+	if c.store == nil {
+		storageStatus, storageDetail = "disabled", "storage disabled by configuration"
 	}
 	return DoctorReport{
 		FoundationReady: true,
@@ -355,7 +386,7 @@ func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 			{Name: "search providers", Status: "available", Detail: searchDetail},
 			{Name: "search cache", Status: "available", Detail: cacheDetail},
 			{Name: "extraction", Status: "available", Detail: "HTML, text, Markdown, JSON, XML, CSV, PDF, DOCX, PPTX; Markdown/plain/JSON/HTML output"},
-			{Name: "local storage", Status: "not_implemented", Detail: "planned for Milestone 4"},
+			{Name: "local storage", Status: storageStatus, Detail: storageDetail},
 			{Name: "browsing", Status: "not_implemented", Detail: "planned for Milestone 5 (Chromium optional)"},
 			{Name: "crawling", Status: "not_implemented", Detail: "planned for Milestone 6"},
 			{Name: "HTTP API and MCP", Status: "not_implemented", Detail: "planned for Milestone 7"},
@@ -401,6 +432,8 @@ func wrapSearchError(err error) *Error {
 		return NewError("CANCELED", err.Error(), false, err)
 	case errors.Is(err, context.DeadlineExceeded):
 		return NewError("TIMEOUT", err.Error(), true, err)
+	case errors.Is(err, security.ErrOffline):
+		return NewError("OFFLINE", err.Error(), false, err)
 	case errors.Is(err, search.ErrInvalidSearch):
 		return NewError("INVALID_ARGUMENT", err.Error(), false, err)
 	case errors.Is(err, search.ErrNoProvider):
@@ -425,8 +458,17 @@ func (c *Client) Extract(ctx context.Context, request ExtractRequest) (ExtractRe
 	if c == nil || c.extractor == nil {
 		return ExtractResponse{}, NewError("INTERNAL_ERROR", "extraction pipeline is not initialized", false, nil)
 	}
+	if strings.ContainsAny(request.Authorization, "\r\n") {
+		return ExtractResponse{}, NewError("INVALID_ARGUMENT", "invalid authorization header", false, nil)
+	}
+	state := &fetchState{private: request.Private || request.Authorization != "", authorization: request.Authorization}
+	ctx = context.WithValue(ctx, fetchStateKey{}, state)
 	response, err := c.extractor.Extract(ctx, request)
 	if err != nil {
+		return ExtractResponse{}, wrapExtractError(err)
+	}
+	response.StorageStatus = c.indexDocument(ctx, state)
+	if err := ctx.Err(); err != nil {
 		return ExtractResponse{}, wrapExtractError(err)
 	}
 	return *response, nil

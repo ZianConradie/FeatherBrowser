@@ -1,6 +1,6 @@
 # Go API reference
 
-Status: Milestone 3 implementation. Import path:
+Status: Milestone 4 implementation. Import path:
 
 ```go
 import "github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser"
@@ -154,3 +154,31 @@ verification, timeouts, byte/decompression/redirect/concurrency limits, bounded
 read-only retries, Retry-After and per-domain rate-limit cooldowns. Fetched and
 parsed content is untrusted; no credentials/cookies/auth headers are emitted by
 extraction, and no telemetry or remote services are required.
+
+## Local storage
+
+Config.Cache controls storage. The Go library uses client-local memory
+unless Cache.Dir is set. Cache.Mode="private" ignores the directory;
+"stateless" disables storage. Cache.Enabled=false also disables it.
+MaxBytes, MaxEntries and Revisions bound logical storage and revision
+retention. Zero limits select defaults.
+
+ExtractRequest.Private keeps a request in client-local memory.
+ExtractRequest.Authorization sends an authorization header only to the
+original origin and automatically selects private memory. It is excluded
+from JSON serialization. Do not put credentials in URLs. Private documents
+are not exposed through the shared recall/search APIs.
+
+ExtractResponse.CacheStatus reports miss, hit, validated, offline or disabled.
+Offline hits set Stale. StorageStatus reports indexed, private, disabled,
+not_cacheable or not_indexed. Indexing is best effort and limited to one
+million Unicode code points per document. The original extraction result
+remains available when indexing fails.
+
+Context-aware methods include CacheStats(ctx), ClearCache(ctx, expiredOnly),
+LocalSearch(ctx, query, limit), Recall(ctx, documentID, revision),
+Revisions(ctx, documentID) and DiffDocuments(ctx, documentID, from, to).
+An empty recall revision selects the most recently observed revision.
+Diff requires two known revisions and returns the contiguous changed line
+ranges, which can include unchanged lines between changes. Storage failures
+use STORAGE_ERROR, STORAGE_NOT_FOUND or STORAGE_LIMIT.

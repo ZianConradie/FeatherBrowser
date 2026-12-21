@@ -1,7 +1,7 @@
 # CLI reference
 
-Status: Milestone 3 implementation. `search`, `extract`, `config`, `doctor` and
-`version` are functional. `browse`, `crawl`, `cache`, `session`, `serve` and
+Status: Milestone 4 implementation. `search`, `extract`, `cache`, `config`, `doctor` and
+`version` are functional. `browse`, `crawl`, `session`, `serve` and
 `mcp` remain explicit `NOT_IMPLEMENTED` stubs (exit code 3). Help is available
 via top-level `featherbrowser --help` and command-specific `--help`.
 
@@ -107,7 +107,7 @@ Keyless providers: `wikipedia`, `wikinews`, `github`, `stackexchange`,
 passed unchanged to providers. Flags may appear before or after the query.
 Plain output is compact ranked results; `--json` returns search results,
 provider statuses, `partial`, `cache_status`, `retrieved_at` and metadata.
-Persistent search-only cache is used when `cache.dir` / `--cache-dir` is set
+The shared store is persistent when `cache.dir` / `--cache-dir` is set
 (the CLI defaults to the user cache directory). See `docs/milestone2-report.md`
 for provider details and limitations.
 
@@ -130,5 +130,31 @@ Prints `featherbrowser <version>`.
 
 ## Not implemented
 
-`browse`, `crawl`, `cache`, `session`, `serve` and `mcp` return structured
+`browse`, `crawl`, `session`, `serve` and `mcp` return structured
 `NOT_IMPLEMENTED` (exit code 3). No HTTP API/MCP interfaces exist yet.
+
+## Cache
+
+~~~sh
+featherbrowser cache stats
+featherbrowser cache search --limit 10 "literal terms"
+featherbrowser cache recall doc_ID [rev_ID]
+featherbrowser cache revisions doc_ID
+featherbrowser cache diff doc_ID rev_OLD rev_NEW
+featherbrowser cache clear --expired
+featherbrowser cache clear
+~~~
+
+Cache commands emit plain output on stdout by default. Use --json for structured
+output. Clear deletes shared records, or only
+expired records with --expired. Recall and diff never access the network.
+Search returns excerpts of indexed revisions. Extraction accepts --private
+to keep that request in client-local memory. Since the CLI is one-shot,
+private data does not survive the invocation.
+
+The CLI defaults to the user cache directory under
+featherbrowser/search-cache. Override it with --cache-dir or
+FEATHERBROWSER_CACHE_DIR. TOML [cache] supports enabled, ttl,
+dir, mode (auto, private, stateless), max_bytes, max_entries and
+revisions. FEATHERBROWSER_CACHE_MODE overrides the mode. Private mode
+ignores the directory. Stateless mode disables cache reads and writes.

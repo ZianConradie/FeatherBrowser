@@ -1,0 +1,8 @@
+go version go1.27.5-X:nodwarf5 linux/amd64
+Linux zian-laptop 7.3.8-arch1-1 #1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:27 +0000 x86_64 GNU/Linux
+CPU(s):                                  8
+On-line CPU(s) list:                     0-7
+Model name:                              13th Gen Intel(R) Core(TM) i3-1315U
+CPU(s) scaling MHz:                      70%
+NUMA node0 CPU(s):                       0-7
+Command: go test ./internal/storage -run '^$' -bench 'Benchmark(Layout|StoreSearch)' -benchtime=20x -count=1

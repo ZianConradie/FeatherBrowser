@@ -111,7 +111,11 @@ func itoa(n int) string {
 
 // Request is the typed extraction input shared by every interface.
 type Request struct {
-	URL               string   `json:"url"`
+	URL string `json:"url"`
+	// Private keeps this request and its result in client-local memory.
+	Private bool `json:"private,omitempty"`
+	// Authorization is sent only to the requested origin and is never serialized.
+	Authorization     string   `json:"-"`
 	Query             string   `json:"query,omitempty"`
 	Format            string   `json:"format,omitempty"`
 	Mode              string   `json:"mode,omitempty"`
@@ -199,6 +203,9 @@ type Response struct {
 	FinalURL      string       `json:"final_url,omitempty"`
 	DocumentID    string       `json:"document_id"`
 	Revision      string       `json:"revision"`
+	CacheStatus   string       `json:"cache_status,omitempty"`
+	Stale         bool         `json:"stale,omitempty"`
+	StorageStatus string       `json:"storage_status,omitempty"`
 	Title         string       `json:"title,omitempty"`
 	Author        string       `json:"author,omitempty"`
 	PublishedAt   string       `json:"published_at,omitempty"`

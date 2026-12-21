@@ -18,6 +18,9 @@ type Fetched struct {
 	Body        []byte
 	StatusCode  int
 	Duration    time.Duration
+	RetrievedAt time.Time
+	CacheStatus string
+	Stale       bool
 }
 
 // Fetcher retrieves the raw source for extraction.
