@@ -115,9 +115,18 @@ public-suffix support remain covered by the BSD-3-Clause notices.
 
 ## Native qualification evidence
 
-Implementation commit `57e182cde3c01e1139fdf81f8e2bd2dc795c3a1a` passed
+The initial implementation `57e182cde3c01e1139fdf81f8e2bd2dc795c3a1a` passed
 [CI run 50898791160](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50898791160).
-The run checked this exact SHA. Native job results were as follows.
+The first documentation commit `1484ab38fe07b5618cd6fc5815b79d0e1c0374e3`
+exposed an intermittent Windows SQLite BUSY failure in
+[run 50899806147](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50899806147).
+The correction retries contended transaction starts with a bounded,
+cancellable delay, before any writes occur. A regression test holds a
+separate SQLite writer lock and checks recovery after release.
+
+Final implementation `eed2df04e7ce35fbf7ad5f951817cedbd1439f2b` passed
+[CI run 50900819202](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50900819202).
+That run checked this exact SHA.
 
 | Check | Ubuntu | Windows | macOS Intel |
 |---|---|---|---|
@@ -130,5 +139,7 @@ The Ubuntu vulnerability scan passed. The native Chromium job logs show
 integration tests. These results establish native execution on the hosted
 runners, with the application-level isolation limitations described above.
 
-The final documentation revision and its CI result are recorded in the
-qualification evidence addendum after the documentation commit is tested.
+The final documentation commit records the successful implementation run.
+Its own SHA and CI run are available from the
+[qualification branch CI history](https://github.com/ZianConradie/FeatherBrowser/actions/workflows/ci.yml?query=branch%3Acodex%2Fmilestone-6-qualification).
+A commit cannot embed its own SHA or the URL of its subsequent push run.
