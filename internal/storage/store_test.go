@@ -259,6 +259,36 @@ func TestByteQuotaEvictsLeastRecentlyUsed(t *testing.T) {
 	}
 }
 
+func TestLRUWithCoarseOrReversedClock(t *testing.T) {
+	ctx := context.Background()
+	opts := testOptions("")
+	opts.MaxEntries = 2
+	s := testStore(t, opts)
+	for _, key := range []string{"first", "second"} {
+		if err := s.Put(ctx, Record{Kind: "http", Key: key, Data: []byte(key)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Simulate a clock that has moved backwards, with equal timestamps.
+	if _, err := s.db.ExecContext(ctx, "UPDATE entries SET touched=4000000000000000000"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(ctx, "http", "first", "", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(ctx, Record{Kind: "http", Key: "third", Data: []byte("third")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(ctx, "http", "second", "", true); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("second should be evicted: %v", err)
+	}
+	for _, key := range []string{"first", "third"} {
+		if _, err := s.Get(ctx, "http", key, "", true); err != nil {
+			t.Fatalf("%s should be retained: %v", key, err)
+		}
+	}
+}
+
 func TestFilesystemSafety(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix permission and symlink semantics")

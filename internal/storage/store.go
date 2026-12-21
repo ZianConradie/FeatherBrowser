@@ -34,6 +34,10 @@ var (
 const MaxRecordBytes = 32 << 20
 const schemaVersion = 2
 
+// Wall clocks can have coarse resolution or move backwards. Advance the
+// access order inside SQLite's write transaction, including across processes.
+const nextTouch = "(SELECT coalesce(max(touched),0)+1 FROM entries)"
+
 type Options struct {
 	Dir        string
 	MaxBytes   int64
@@ -402,9 +406,9 @@ func (s *Store) put(ctx context.Context, r Record, generation *int64) error {
 			return ErrSuperseded
 		}
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO entries(kind,key,revision,payload,digest,text,size,expires,updated,touched) VALUES(?,?,?,?,?,?,?,?,?,?)
+	_, err = tx.ExecContext(ctx, `INSERT INTO entries(kind,key,revision,payload,digest,text,size,expires,updated,touched) VALUES(?,?,?,?,?,?,?,?,?,`+nextTouch+`)
  ON CONFLICT(kind,key,revision) DO UPDATE SET payload=excluded.payload,digest=excluded.digest,text=excluded.text,size=excluded.size,expires=excluded.expires,updated=excluded.updated,touched=excluded.touched`,
-		r.Kind, r.Key, r.Revision, payload, digest, r.Text, size, expiry, r.Updated.UnixNano(), now.UnixNano())
+		r.Kind, r.Key, r.Revision, payload, digest, r.Text, size, expiry, r.Updated.UnixNano())
 	if err != nil {
 		return err
 	}
@@ -463,7 +467,7 @@ func (s *Store) Get(ctx context.Context, kind, key, revision string, allowExpire
 	if err != nil {
 		return Record{}, err
 	}
-	_, err = s.db.ExecContext(ctx, "UPDATE entries SET touched=? WHERE id=? AND kind=? AND key=? AND revision=?", time.Now().UnixNano(), id, r.Kind, r.Key, r.Revision)
+	_, err = s.db.ExecContext(ctx, "UPDATE entries SET touched="+nextTouch+" WHERE id=? AND kind=? AND key=? AND revision=?", id, r.Kind, r.Key, r.Revision)
 	return r, err
 }
 func (s *Store) Stats(ctx context.Context) (Stats, error) {
@@ -548,7 +552,7 @@ func (s *Store) Delete(ctx context.Context, kind, key string) error {
 // MarkCurrent records that an existing revision was observed again, including
 // when a document reverts to an earlier revision.
 func (s *Store) MarkCurrent(ctx context.Context, key, revision string, at time.Time, generation int64) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE entries SET updated=max(updated,?),touched=? WHERE kind='document' AND key=? AND revision=? AND (SELECT generation FROM storage_state WHERE id=1)=?", at.UnixNano(), time.Now().UnixNano(), key, revision, generation)
+	res, err := s.db.ExecContext(ctx, "UPDATE entries SET updated=max(updated,?),touched="+nextTouch+" WHERE kind='document' AND key=? AND revision=? AND (SELECT generation FROM storage_state WHERE id=1)=?", at.UnixNano(), key, revision, generation)
 	if err != nil {
 		return err
 	}
