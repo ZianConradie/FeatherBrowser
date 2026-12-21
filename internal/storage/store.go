@@ -348,6 +348,31 @@ func unpackContext(ctx context.Context, data []byte, digest string) ([]byte, err
 	return out, nil
 }
 
+// beginWrite retries SQLite lock contention before any transaction work has
+// occurred. SQLite's busy handler can return early (notably on Windows), even
+// with busy_timeout configured. Retrying only BEGIN avoids replaying writes.
+func (s *Store) beginWrite(ctx context.Context) (*sql.Tx, error) {
+	deadline := time.Now().Add(15 * time.Second)
+	for attempt := 0; ; attempt++ {
+		tx, err := s.db.BeginTx(ctx, nil)
+		var se *sqlite.Error
+		if err == nil || !errors.As(err, &se) || (se.Code()&255 != 5 && se.Code()&255 != 6) || time.Now().After(deadline) {
+			return tx, err
+		}
+		delay := time.Duration(attempt+1) * 10 * time.Millisecond
+		if delay > 200*time.Millisecond {
+			delay = 200 * time.Millisecond
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
 // Put writes the payload, index, revision retention and LRU eviction atomically.
 func (s *Store) Put(ctx context.Context, r Record) error {
 	return s.put(ctx, r, nil)
@@ -392,7 +417,7 @@ func (s *Store) put(ctx context.Context, r Record, generation *int64) error {
 			expiry = r.Expires.UnixNano()
 		}
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
+	tx, err := s.beginWrite(ctx)
 	if err != nil {
 		return err
 	}
@@ -478,7 +503,7 @@ func (s *Store) Stats(ctx context.Context) (Stats, error) {
 
 // Clear removes all records, or only expired records when requested.
 func (s *Store) Clear(ctx context.Context, expiredOnly bool) error {
-	tx, err := s.db.BeginTx(ctx, nil)
+	tx, err := s.beginWrite(ctx)
 	if err != nil {
 		return err
 	}
@@ -580,7 +605,7 @@ func (s *Store) ForgetRestricted(ctx context.Context, keys, documentIDs []string
 	return s.forgetHTTP(ctx, keys, documentIDs, &generation)
 }
 func (s *Store) forgetHTTP(ctx context.Context, keys, documentIDs []string, generation *int64) (bool, error) {
-	tx, err := s.db.BeginTx(ctx, nil)
+	tx, err := s.beginWrite(ctx)
 	if err != nil {
 		return false, err
 	}

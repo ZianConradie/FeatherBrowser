@@ -671,3 +671,39 @@ func TestForgetRestrictedAfterGenerationChanged(t *testing.T) {
 		t.Fatalf("stale write: %v", e)
 	}
 }
+
+func TestWriteWaitsForContendedSQLiteLock(t *testing.T) {
+	ctx := context.Background()
+	opts := testOptions(t.TempDir())
+	holder := testStore(t, opts)
+	writer := testStore(t, opts)
+	// Force SQLite to return BUSY immediately so the application retry is exercised.
+	if _, err := writer.db.ExecContext(ctx, "PRAGMA busy_timeout=1"); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := holder.db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	done := make(chan error, 1)
+	go func() {
+		done <- writer.Put(ctx, Record{Kind: "document", Key: "locked", Revision: "1", Data: []byte("data")})
+	}()
+	select {
+	case err := <-done:
+		t.Fatalf("write completed while lock held: %v", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("write did not recover after lock release")
+	}
+}
