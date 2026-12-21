@@ -152,6 +152,24 @@ func TestChromiumPersistentProfile(t *testing.T) {
 	if _, err = s.Navigate(ctx, "", srv.URL+"/set"); err != nil {
 		t.Fatal(err)
 	}
+	if p, err := s.Navigate(ctx, "", srv.URL+"/who"); err != nil || !strings.Contains(p.Text, "persist=yes") {
+		t.Fatalf("cookie before close: %+v %v", p, err)
+	}
+	if err = s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	lifetime, end := context.WithCancel(ctx)
+	defer end()
+	s, err = c.OpenBrowser(lifetime, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.Navigate(ctx, "", srv.URL+"/who")
+	if err != nil || !strings.Contains(p.Text, "persist=yes") {
+		t.Fatalf("%+v %v", p, err)
+	}
+	// Session cancellation must also shut down gracefully before reuse.
+	end()
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -160,9 +178,9 @@ func TestChromiumPersistentProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	p, err := s.Navigate(ctx, "", srv.URL+"/who")
+	p, err = s.Navigate(ctx, "", srv.URL+"/who")
 	if err != nil || !strings.Contains(p.Text, "persist=yes") {
-		t.Fatalf("%+v %v", p, err)
+		t.Fatalf("cookie after cancellation: %+v %v", p, err)
 	}
 }
 

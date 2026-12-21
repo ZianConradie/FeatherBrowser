@@ -31,6 +31,8 @@ type chromeSession struct {
 	cancel      context.CancelFunc
 	allocCancel context.CancelFunc
 	stop        func() bool
+	closeOnce   sync.Once
+	closeErr    error
 	server      *http.Server
 	queue       chan paused
 	workers     sync.WaitGroup
@@ -129,24 +131,37 @@ func openChrome(ctx context.Context, s *Session) (*chromeSession, error) {
 			}
 		}
 	}()
-	c.stop = context.AfterFunc(ctx, cancelLife)
 	for i := 0; i < 8; i++ {
 		c.workers.Add(1)
 		go c.worker()
 	}
+	// Close gracefully on cancellation so persistent cookies can be flushed.
+	c.stop = context.AfterFunc(ctx, c.shutdown)
 	return c, nil
 }
-func (c *chromeSession) close() {
+func (c *chromeSession) close() error {
 	if c.stop != nil {
 		c.stop()
 	}
-	stop, done := context.WithTimeout(c.ctx, 3*time.Second)
-	_ = chromedp.Cancel(stop)
-	done()
-	c.cancel()
-	c.allocCancel()
-	_ = c.server.Close()
-	c.workers.Wait()
+	c.shutdown()
+	return c.closeErr
+}
+
+func (c *chromeSession) shutdown() {
+	c.closeOnce.Do(func() {
+		// The browser context may be canceled as Chrome exits normally. Keep
+		// the close deadline independent while retaining chromedp's values.
+		stop, done := context.WithTimeout(context.WithoutCancel(c.ctx), 8*time.Second)
+		c.closeErr = chromedp.Cancel(stop)
+		if c.closeErr == nil && stop.Err() != nil {
+			c.closeErr = stop.Err()
+		}
+		done()
+		c.cancel()
+		c.allocCancel()
+		_ = c.server.Close()
+		c.workers.Wait()
+	})
 }
 func (c *chromeSession) newTab(ctx context.Context) (context.Context, context.CancelFunc, error) {
 	if err := ctx.Err(); err != nil {

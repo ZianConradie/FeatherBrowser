@@ -184,7 +184,7 @@ func (s *Session) Close() error {
 		}
 	}
 	if s.chrome != nil {
-		s.chrome.close()
+		return s.chrome.close()
 	}
 	return nil
 }

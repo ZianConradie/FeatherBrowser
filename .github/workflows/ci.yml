@@ -68,6 +68,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - name: Download verified Go modules
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if go mod download; then
+              go mod verify
+              exit $?
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
       - name: Locate native Chrome
         if: runner.os != 'Windows'
         shell: bash
