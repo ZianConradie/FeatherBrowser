@@ -1,0 +1,38 @@
+{
+  "engine": "lightpanda",
+  "runs": [
+    {
+      "startup_ms": 25.85,
+      "idle_summed_rss_KiB": 12684,
+      "navigation_ms": 3.76,
+      "text_chars": 50,
+      "js_rendered": true,
+      "click_ms": 56.18,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 25284
+    },
+    {
+      "startup_ms": 54.53,
+      "idle_summed_rss_KiB": 12684,
+      "navigation_ms": 8.17,
+      "text_chars": 50,
+      "js_rendered": true,
+      "click_ms": 56.89,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 25240
+    },
+    {
+      "startup_ms": 54.2,
+      "idle_summed_rss_KiB": 12676,
+      "navigation_ms": 6.26,
+      "text_chars": 50,
+      "js_rendered": true,
+      "click_ms": 59.52,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 25604
+    }
+  ],
+  "child_user_seconds": 0.116769,
+  "child_system_seconds": 0.071016,
+  "child_maxrss_native_units": 33668
+}

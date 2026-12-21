@@ -1,0 +1,9 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/browser
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkBrowser/http/link-interaction-8         	       5	    526086 ns/op	   32054 B/op	     297 allocs/op
+PASS
+child_user_seconds=0.016137
+child_system_seconds=0.014954
+child_maxrss_native_units=15728

@@ -54,6 +54,50 @@ jobs:
       - name: Race-enabled tests
         run: go test -race ./...
 
+  chromium:
+    name: chromium (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Locate native Chrome
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          else
+            chrome="$(command -v google-chrome || command -v google-chrome-stable || true)"
+          fi
+          if [[ ! -x "$chrome" ]]; then
+            echo "Sandbox-capable Chrome is required for native qualification" >&2
+            exit 1
+          fi
+          "$chrome" --version
+          echo "FEATHERBROWSER_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+      - name: Locate native Chrome on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "${env:ProgramFiles}\Google\Chrome\Application\chrome.exe",
+            "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe"
+          )
+          $chrome = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+          if (-not $chrome) { throw "Sandbox-capable Chrome is required for native qualification" }
+          "FEATHERBROWSER_TEST_CHROMIUM=$chrome" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          (Get-Item -LiteralPath $chrome).VersionInfo.ProductVersion
+      - name: Run sandboxed Chromium tests
+        run: go test -count=1 -v -timeout=15m -run '^TestChromium' ./internal/browser ./pkg/featherbrowser
+
   vulnerabilities:
     name: vulnerabilities (ubuntu-latest)
     runs-on: ubuntu-latest

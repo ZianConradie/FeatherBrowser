@@ -1,0 +1,23 @@
+{
+  "engine": "obscura",
+  "runs": [
+    {
+      "startup_ms": 26.36,
+      "error": "Page.navigate: {'code': -32000, 'message': 'Network error: Request blocked: Access to private/internal IP address 127.0.0.1 is not allowed Local/private network access is blocked by the SSRF guard. For your own local services, start Obscura with --allow-private-network or set OBSCURA_ALLOW_PRIVATE_NETWORK=1.'}",
+      "stderr": "\n   ____  _                              \n  / __ \\| |                             \n | |  | | |__  ___  ___ _   _ _ __ __ _ \n | |  | | '_ \\/ __|/ __| | | | '__/ _` |\n | |__| | |_) \\__ \\ (__| |_| | | | (_| |\n  \\____/|_.__/|___/\\___|\\__,_|_|  \\__,_|\n                   \n  Headless Browser v0.2.9\n  CDP server: ws://127.0.0.1:41471/devtools/browser\n\n"
+    },
+    {
+      "startup_ms": 53.87,
+      "error": "Page.navigate: {'code': -32000, 'message': 'Network error: Request blocked: Access to private/internal IP address 127.0.0.1 is not allowed Local/private network access is blocked by the SSRF guard. For your own local services, start Obscura with --allow-private-network or set OBSCURA_ALLOW_PRIVATE_NETWORK=1.'}",
+      "stderr": "\n   ____  _                              \n  / __ \\| |                             \n | |  | | |__  ___  ___ _   _ _ __ __ _ \n | |  | | '_ \\/ __|/ __| | | | '__/ _` |\n | |__| | |_) \\__ \\ (__| |_| | | | (_| |\n  \\____/|_.__/|___/\\___|\\__,_|_|  \\__,_|\n                   \n  Headless Browser v0.2.9\n  CDP server: ws://127.0.0.1:49885/devtools/browser\n\n"
+    },
+    {
+      "startup_ms": 54.23,
+      "error": "Page.navigate: {'code': -32000, 'message': 'Network error: Request blocked: Access to private/internal IP address 127.0.0.1 is not allowed Local/private network access is blocked by the SSRF guard. For your own local services, start Obscura with --allow-private-network or set OBSCURA_ALLOW_PRIVATE_NETWORK=1.'}",
+      "stderr": "\n   ____  _                              \n  / __ \\| |                             \n | |  | | |__  ___  ___ _   _ _ __ __ _ \n | |  | | '_ \\/ __|/ __| | | | '__/ _` |\n | |__| | |_) \\__ \\ (__| |_| | | | (_| |\n  \\____/|_.__/|___/\\___|\\__,_|_|  \\__,_|\n                   \n  Headless Browser v0.2.9\n  CDP server: ws://127.0.0.1:40651/devtools/browser\n\n"
+    }
+  ],
+  "child_user_seconds": 0.049505,
+  "child_system_seconds": 0.055238999999999996,
+  "child_maxrss_native_units": 33388
+}

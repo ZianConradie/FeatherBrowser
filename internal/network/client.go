@@ -12,6 +12,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -37,6 +38,7 @@ var (
 	ErrTooManyRedirects     = errors.New("maximum redirects exceeded")
 	ErrInvalidRedirect      = errors.New("invalid redirect target")
 	ErrRateLimited          = errors.New("domain is in a rate-limit cooldown")
+	ErrTransport            = errors.New("network request failed")
 )
 
 // Request describes one bounded HTTP request.
@@ -49,6 +51,11 @@ type Request struct {
 	// as eligible for bounded automatic retries. GET/HEAD/OPTIONS/TRACE are
 	// already treated as safe; state-changing methods are never retried.
 	ReadOnly bool
+	// NoRedirect exposes a redirect response to callers that must validate each
+	// subsequent hop themselves, such as the browser request broker.
+	NoRedirect bool
+	// NoRetry prevents automatic retries even for safe methods.
+	NoRetry bool
 }
 
 // Response is a bounded HTTP response. Non-2xx status codes are returned as
@@ -185,7 +192,7 @@ func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 	}
 
 	attempts := 1
-	if retrySafe(method, request.ReadOnly) {
+	if !request.NoRetry && retrySafe(method, request.ReadOnly) {
 		attempts = maxNetworkAttempts
 	}
 	start := time.Now()
@@ -251,7 +258,13 @@ func (c *Client) doOnce(ctx context.Context, method, target string, request Requ
 	}
 
 	start := time.Now()
-	resp, err := c.httpClient.Do(httpReq)
+	client := c.httpClient
+	if request.NoRedirect {
+		copy := *client
+		copy.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		client = &copy
+	}
+	resp, err := client.Do(httpReq)
 	if err != nil {
 		return nil, normalizeTransportError(err)
 	}
@@ -378,15 +391,33 @@ func normalizeTransportError(err error) error {
 		return nil
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return fmt.Errorf("request timed out: %w", err)
+		return fmt.Errorf("request timed out: %w", context.DeadlineExceeded)
 	}
 	if errors.Is(err, context.Canceled) {
-		return fmt.Errorf("request canceled: %w", err)
+		return fmt.Errorf("request canceled: %w", context.Canceled)
 	}
-	// Preserve wrapped sentinel errors from the redirect policy while keeping
-	// the underlying transport detail available to callers.
+	// net/http includes the full URL in url.Error. Its query may contain
+	// credentials, so do not include it in ordinary error messages.
+	var uerr *url.Error
+	if errors.As(err, &uerr) {
+		return redactedTransportError{cause: err}
+	}
 	return err
 }
+
+type redactedTransportError struct{ cause error }
+
+func (e redactedTransportError) Error() string {
+	for _, known := range []error{security.ErrBlockedPrivateNetwork, security.ErrOffline, security.ErrInvalidAddress, ErrTooManyRedirects, ErrInvalidRedirect} {
+		if errors.Is(e.cause, known) {
+			return known.Error()
+		}
+	}
+	return ErrTransport.Error()
+}
+
+func (e redactedTransportError) Unwrap() error        { return e.cause }
+func (e redactedTransportError) Is(target error) bool { return target == ErrTransport }
 
 func limitPlusOne(maxBytes int64) int64 {
 	if maxBytes == math.MaxInt64 {

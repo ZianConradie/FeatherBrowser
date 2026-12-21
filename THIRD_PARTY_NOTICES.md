@@ -50,3 +50,16 @@ The driver’s [optional sqlite-vec license](licenses/modernc.org-sqlite-v1.64.0
 is retained with its upstream notices. FeatherBrowser does not import the
 vector extension. Build-only module graph entries are recorded in `go.sum`;
 this table covers modules linked by the supported platform builds.
+
+## Browsing dependencies
+
+| Module | Version | License | License copy |
+|---|---|---|---|
+| `github.com/chromedp/chromedp` | v0.24.8 | MIT | [license](licenses/chromedp-v0.24.8-LICENSE) |
+| `github.com/chromedp/cdproto` | v0.161.4 | MIT | [license](licenses/cdproto-v0.161.4-LICENSE) |
+| `github.com/go-json-experiment/json` (indirect) | v0.0.0-20260213210345-44df1a37e875 | BSD-3-Clause | [license](licenses/go-json-experiment-20260213-LICENSE) |
+
+Chromium and Google Chrome are separately installed optional executables.
+Chromium includes BSD-licensed and other third-party components. Google
+Chrome distributions have separate terms. FeatherBrowser does not bundle or
+redistribute either browser.

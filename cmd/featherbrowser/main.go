@@ -29,11 +29,9 @@ const (
 )
 
 var stubCommands = map[string]bool{
-	"browse":  true,
-	"crawl":   true,
-	"session": true,
-	"serve":   true,
-	"mcp":     true,
+	"crawl": true,
+	"serve": true,
+	"mcp":   true,
 }
 
 // searchClientFactory is replaced in tests to inject deterministic providers.
@@ -74,6 +72,8 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 		return runCacheCommand(args[1:], stdout, stderr, lookupEnv)
 	case "extract":
 		return runExtractCommand(args[1:], stdout, stderr, lookupEnv)
+	case "browse", "session":
+		return runBrowserCommand(command, args[1:], stdout, stderr, lookupEnv)
 	case "config", "doctor":
 		flags, parseErr := parseCommonFlags(command, args[1:], false)
 		if parseErr != nil {
@@ -145,11 +145,13 @@ Usage:
 Commands:
   search    Search using adaptive metasearch providers
   extract   Fetch and extract structured content from a URL
+  browse    Navigate a page with the HTTP or optional Chromium engine
+  session   Run an isolated browser session over JSON lines
   cache     Inspect, search and clear local storage
   config    Show effective configuration (default TOML; use --json for JSON)
   doctor    Diagnose foundation readiness and optional dependencies
   version   Show version
-  browse, crawl, session, serve, mcp
+  crawl, serve, mcp
             Interface skeletons; not implemented yet
 
 Common options:
@@ -320,6 +322,8 @@ var extractValueFlags = map[string]bool{
 	"max-decompressed-bytes": true, "max-redirects": true, "max-concurrent": true,
 	"tls-ca-file": true, "cache-dir": true, "log-level": true, "format": true,
 	"mode": true, "query": true, "max-chars": true, "page": true, "section": true,
+	"engine": true, "executable": true, "profile-dir": true, "resources": true,
+	"actions": true, "idle-timeout": true,
 }
 
 // reorderExtractArgs allows flags before or after the positional URL while

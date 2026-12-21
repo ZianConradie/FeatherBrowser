@@ -1,9 +1,9 @@
 # CLI reference
 
-Status: Milestone 4 implementation. `search`, `extract`, `cache`, `config`, `doctor` and
-`version` are functional. `browse`, `crawl`, `session`, `serve` and
-`mcp` remain explicit `NOT_IMPLEMENTED` stubs (exit code 3). Help is available
-via top-level `featherbrowser --help` and command-specific `--help`.
+Status: Milestone 5 implementation. `browse` and `session` are functional
+alongside search, extract, cache, config, doctor and version. Crawl, serve
+and MCP remain stubs. See the [browser guide](browser-usage.md) for commands
+and JSON-lines sessions. Help is available through `--help`.
 
 ## Global conventions
 

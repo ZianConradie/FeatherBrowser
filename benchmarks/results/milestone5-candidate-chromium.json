@@ -1,0 +1,38 @@
+{
+  "engine": "chromium",
+  "runs": [
+    {
+      "startup_ms": 383.43,
+      "idle_summed_rss_KiB": 1366416,
+      "navigation_ms": 147.08,
+      "text_chars": 54,
+      "js_rendered": true,
+      "click_ms": 57.82,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 1509532
+    },
+    {
+      "startup_ms": 400.99,
+      "idle_summed_rss_KiB": 1368404,
+      "navigation_ms": 126.32,
+      "text_chars": 54,
+      "js_rendered": true,
+      "click_ms": 42.28,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 1511872
+    },
+    {
+      "startup_ms": 347.8,
+      "idle_summed_rss_KiB": 1385476,
+      "navigation_ms": 129.29,
+      "text_chars": 54,
+      "js_rendered": true,
+      "click_ms": 42.55,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 1530248
+    }
+  ],
+  "child_user_seconds": 2.794533,
+  "child_system_seconds": 0.961699,
+  "child_maxrss_native_units": 212680
+}

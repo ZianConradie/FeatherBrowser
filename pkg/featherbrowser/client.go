@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 
 	"github.com/ZianConradie/FeatherBrowser/internal/config"
 	"github.com/ZianConradie/FeatherBrowser/internal/extract"
@@ -203,14 +204,16 @@ const (
 
 // BrowseRequest is the typed input for Browse.
 type BrowseRequest struct {
-	URL    string `json:"url"`
-	Engine string `json:"engine,omitempty"`
+	URL     string          `json:"url"`
+	Engine  string          `json:"engine,omitempty"`
+	Actions []BrowserAction `json:"actions,omitempty"`
 }
 
 // BrowseResponse is the typed output for Browse.
 type BrowseResponse struct {
-	URL      string `json:"url"`
-	Snapshot string `json:"snapshot"`
+	URL      string          `json:"url"`
+	Snapshot string          `json:"snapshot"`
+	Page     BrowserSnapshot `json:"page"`
 }
 
 // CrawlRequest is the typed input for Crawl.
@@ -248,6 +251,9 @@ type DoctorReport struct {
 
 // Client is the public typed FeatherBrowser client.
 type Client struct {
+	browserMu    sync.Mutex
+	browsers     map[*BrowserSession]struct{}
+	closed       bool
 	cfg          Config
 	network      *network.Client
 	search       *search.Engine
@@ -325,6 +331,16 @@ func (c *Client) Close() error {
 		return nil
 	}
 	var errs []error
+	c.browserMu.Lock()
+	c.closed = true
+	sessions := make([]*BrowserSession, 0, len(c.browsers))
+	for s := range c.browsers {
+		sessions = append(sessions, s)
+	}
+	c.browserMu.Unlock()
+	for _, s := range sessions {
+		errs = append(errs, s.Close())
+	}
 	if c.store != nil {
 		errs = append(errs, c.store.Close())
 	}
@@ -387,7 +403,7 @@ func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 			{Name: "search cache", Status: "available", Detail: cacheDetail},
 			{Name: "extraction", Status: "available", Detail: "HTML, text, Markdown, JSON, XML, CSV, PDF, DOCX, PPTX; Markdown/plain/JSON/HTML output"},
 			{Name: "local storage", Status: storageStatus, Detail: storageDetail},
-			{Name: "browsing", Status: "not_implemented", Detail: "planned for Milestone 5 (Chromium optional)"},
+			{Name: "browsing", Status: "available", Detail: "HTTP tier available; Chromium requires an installed sandbox-capable executable"},
 			{Name: "crawling", Status: "not_implemented", Detail: "planned for Milestone 6"},
 			{Name: "HTTP API and MCP", Status: "not_implemented", Detail: "planned for Milestone 7"},
 		},
@@ -526,17 +542,31 @@ func wrapExtractError(err error) *Error {
 		return NewError("INVALID_REDIRECT", err.Error(), false, err)
 	case errors.Is(err, security.ErrInvalidAddress):
 		return NewError("NETWORK_ERROR", err.Error(), true, err)
+	case errors.Is(err, network.ErrTransport):
+		return NewError("NETWORK_ERROR", err.Error(), true, err)
 	default:
 		return NewError("INTERNAL_ERROR", err.Error(), false, err)
 	}
 }
 
-// Browse is the typed browsing entry point. It is a skeleton in Milestone 1.
+// Browse opens a temporary session, navigates and executes explicitly authorized actions.
 func (c *Client) Browse(ctx context.Context, request BrowseRequest) (BrowseResponse, error) {
-	if err := validateContext(ctx); err != nil {
+	s, err := c.OpenBrowser(ctx, BrowserOptions{Engine: request.Engine})
+	if err != nil {
 		return BrowseResponse{}, err
 	}
-	return BrowseResponse{}, ErrNotImplemented
+	defer s.Close()
+	page, err := s.Navigate(ctx, "", request.URL)
+	if err != nil {
+		return BrowseResponse{}, err
+	}
+	for _, a := range request.Actions {
+		page, err = s.Act(ctx, "", a)
+		if err != nil {
+			return BrowseResponse{}, err
+		}
+	}
+	return BrowseResponse{URL: page.URL, Snapshot: page.Text, Page: page}, nil
 }
 
 // Crawl is the typed crawling entry point. It is a skeleton in Milestone 1.

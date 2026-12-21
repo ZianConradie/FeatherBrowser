@@ -1,0 +1,38 @@
+{
+  "engine": "obscura",
+  "runs": [
+    {
+      "startup_ms": 32.23,
+      "idle_summed_rss_KiB": 26368,
+      "navigation_ms": 101.13,
+      "text_chars": 44,
+      "js_rendered": true,
+      "click_ms": 36.46,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 50536
+    },
+    {
+      "startup_ms": 54.45,
+      "idle_summed_rss_KiB": 27076,
+      "navigation_ms": 132.73,
+      "text_chars": 44,
+      "js_rendered": true,
+      "click_ms": 39.33,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 50864
+    },
+    {
+      "startup_ms": 53.3,
+      "idle_summed_rss_KiB": 26632,
+      "navigation_ms": 108.16,
+      "text_chars": 44,
+      "js_rendered": true,
+      "click_ms": 41.84,
+      "click_success": true,
+      "active_peak_summed_rss_KiB": 50920
+    }
+  ],
+  "child_user_seconds": 0.351653,
+  "child_system_seconds": 0.14146999999999998,
+  "child_maxrss_native_units": 50192
+}

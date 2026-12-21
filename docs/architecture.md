@@ -1,15 +1,15 @@
 # Architecture
 
-Milestones 1–4 provide the shared foundation, search, extraction and local
-storage. See [Milestone 4 evidence](milestone4-report.md) and
-[Milestone 3 limitations](milestone3-report.md). Browser and crawl engines,
+Milestones 1–5 provide the shared foundation, search, extraction, local
+storage and browsing. See [Milestone 4 evidence](milestone4-report.md) and
+[Milestone 3 limitations](milestone3-report.md). Crawling,
 HTTP and MCP remain future capabilities.
 
 ## Module layout
 
 ```text
 FeatherBrowser/
-├── cmd/featherbrowser/       # CLI (config, doctor, version, search; later stubs)
+├── cmd/featherbrowser/       # CLI for shared capabilities
 ├── internal/
 │   ├── config/               # Shared configuration model, TOML loading, precedence, validation
 │   ├── security/             # Offline policy, private-network blocking, URL/TLS validation
@@ -17,7 +17,7 @@ FeatherBrowser/
 │   ├── search/               # Search providers, adaptive orchestration, RRF, URL normalization, TTL cache
 │   ├── extract/              # Staged extraction/conversion pipeline, format parsers, strategies, renderers
 │   ├── storage/              # Transactional SQLite cache, revisions and local FTS
-│   ├── browser/              # Skeleton for Milestone 5 (engines provisional)
+│   ├── browser/              # HTTP and Chromium browser sessions
 │   ├── crawl/                # Skeleton for Milestone 6
 │   └── optimize/             # Skeleton for later character optimization work
 ├── pkg/featherbrowser/       # Public typed, context-aware Go library
@@ -91,7 +91,7 @@ implementation choices documented in `docs/milestone1-report.md` and
 `internal/security.Policy` and `internal/network.Client` enforce:
 
 - **Offline enforcement:** offline mode rejects requests before DNS resolution,
-  dialing or HTTP work, including browser-engine traffic when added and all
+  dialing or HTTP work, including intercepted browser-engine traffic and all
   provider HTTP traffic in search. Offline is enforced, not advisory.
 - **Private-network protection:** loopback, private, link-local, multicast,
   unspecified, carrier-grade NAT, documentation, benchmarking and reserved
@@ -296,7 +296,8 @@ extraction, and PDF parser resource isolation is not guaranteed.
   Extraction exposes `ExtractRequest`, `ExtractResponse`, `ExtractSection`,
   `ExtractOmission`, `ExtractDiagnostics`, mode/format constants and
   `Client.Extract(ctx, request)` using the same pipeline and shared network
-  client. Browse/Crawl remain typed context-aware `NOT_IMPLEMENTED` skeletons.
+  client. Browse exposes typed sessions and operations through the same
+  browser core as the CLI. Crawl remains a future capability.
   See `docs/go-api-reference.md`.
 - Structured errors expose JSON fields `error` (stable code), `message` and
   `retryable`, and unwrap causes. Current codes include `INVALID_ARGUMENT`,
@@ -330,8 +331,16 @@ full plain text and provenance. Search uses FTS5 literal terms and returns
 bounded excerpts. Revision retention and LRU eviction run in the same
 transaction as writes. Explicit recall returns complete indexed text.
 Offline extraction reads cached source data and marks it potentially stale.
-No browser engine exists yet, so browser-originated traffic cannot occur;
-future engines must enforce the offline policy independently.
+Offline HTTP browsing uses cached sources and marks stale responses. Chromium
+startup is refused offline, so it cannot initiate browser traffic.
+
+Chromium controlled tabs disable their HTTP cache and bypass service workers.
+CDP Fetch interception brokers HTTP(S) through the shared network client, with
+connection-time address checks. A rejecting proxy and browser flags provide
+defense in depth for traffic outside interception. These controls do not
+provide an OS network sandbox. Explicit POST approval requires an exact
+same-origin destination, one tab and a short-lived one-use grant. Page scripts
+can still choose the body of a matching request. See [browser usage](browser-usage.md).
 
 Limits apply to logical entries, payloads, expansion and database pages.
 SQLite WAL, indexes, free pages and filesystem overhead can exceed the logical
@@ -343,7 +352,23 @@ and its SQLite sidecars aside.
 
 ## Intentionally not implemented yet
 
-Browser engines, crawling, HTTP API, MCP, proxy support, persistent adaptive
+Crawling, HTTP API, MCP, proxy support, persistent adaptive
 statistics, image/video search providers, OCR and legacy binary Office
 formats remain future work. PDF parsing retains the resource-exhaustion
 limitation documented in [Milestone 3](milestone3-report.md).
+
+## Browsing
+
+The browser package exposes HTTP and optional Chromium sessions through the
+same public client and CLI. Automatic selection uses HTTP; it never escalates
+after an access denial. Chromium requests intercepted through CDP Fetch are
+fulfilled by the shared bounded network client, which resolves and validates
+addresses when dialing. Redirects are checked individually. A rejecting proxy,
+DNS rules, disabled QUIC and WebRTC UDP restrictions provide additional
+defense when a target is not intercepted. Popups are closed, downloads are
+denied inside Chromium, and explicit downloads use the shared client.
+
+These controls do not constitute an OS network sandbox. Browser bugs,
+unintercepted protocols and future Chromium changes may require external
+process-level egress controls. See the [browser guide](browser-usage.md) for
+session, authorization and resource boundaries.

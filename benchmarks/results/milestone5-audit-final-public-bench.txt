@@ -1,0 +1,12 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkBrowserPublic/http/session-create-close-8         	       2	     32838 ns/op	    1928 B/op	      20 allocs/op
+BenchmarkBrowserPublic/http/navigate-extract-8             	       2	    751360 ns/op	   91888 B/op	     404 allocs/op
+BenchmarkBrowserPublic/http/four-concurrent-sessions-8     	       2	   1899808 ns/op	  369516 B/op	    1733 allocs/op
+BenchmarkBrowserPublic/chromium/session-create-close-8     	       2	 910622428 ns/op	 2386876 B/op	   11961 allocs/op
+BenchmarkBrowserPublic/chromium/navigate-extract-8         	       2	 137712556 ns/op	 1089864 B/op	    6216 allocs/op
+BenchmarkBrowserPublic/chromium/four-concurrent-sessions-8 	       2	3361193928 ns/op	10435832 B/op	   52612 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	14.887s

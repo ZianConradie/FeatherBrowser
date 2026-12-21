@@ -73,6 +73,8 @@ type Policy struct {
 	Offline             bool
 	AllowPrivateNetwork bool
 	TLSCAFile           string
+	// Resolver permits controlled DNS environments. The default is the system resolver.
+	Resolver *net.Resolver
 }
 
 // CheckOffline returns ErrOffline when offline mode is enabled.
@@ -244,7 +246,11 @@ func (p Policy) resolve(ctx context.Context, host string) ([]netip.Addr, error) 
 	if addr, err := netip.ParseAddr(host); err == nil {
 		return []netip.Addr{addr}, nil
 	}
-	addrs, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
+	resolver := p.Resolver
+	if resolver == nil {
+		resolver = net.DefaultResolver
+	}
+	addrs, err := resolver.LookupNetIP(ctx, "ip", host)
 	if err != nil {
 		return nil, fmt.Errorf("%w: resolve %q: %w", ErrInvalidAddress, host, err)
 	}

@@ -213,9 +213,9 @@ func TestDoctorCommand(t *testing.T) {
 }
 
 func TestStubCommandsReturnStructuredNotImplemented(t *testing.T) {
-	code, _, stderr := executeCLI([]string{"browse", "--json", "https://example.com"}, nil)
+	code, _, stderr := executeCLI([]string{"crawl", "--json", "https://example.com"}, nil)
 	if code != exitNotImplemented || !strings.Contains(stderr, `"error":"NOT_IMPLEMENTED"`) {
-		t.Fatalf("browse stub result = (%d, %q)", code, stderr)
+		t.Fatalf("crawl stub result = (%d, %q)", code, stderr)
 	}
 }
 

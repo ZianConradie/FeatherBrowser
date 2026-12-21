@@ -99,3 +99,25 @@ Dependency metadata:
 - `go mod verify` reported all modules verified.
 - Vulnerability scan result is recorded in `docs/milestone3-report.md` (run
   with Go 1.27.5 using pinned `govulncheck@v1.11.0`).
+
+## Milestone 5 — Browsing
+
+Chromedp v0.24.8 and cdproto v0.161.4 are MIT licensed Go modules. The
+indirect go-json-experiment/json version in go.mod is BSD-3-Clause. Copies
+are in [third-party notices](../THIRD_PARTY_NOTICES.md). Chromedp drives an
+installed browser over CDP without Node, Selenium or a paid service. The
+browser executable is not distributed with the Go product.
+
+[Chromium](https://www.chromium.org/) is the approved full-browser engine.
+Its multi-process architecture and sandbox have operational and memory costs.
+[Lightpanda](https://github.com/lightpanda-io/browser) is an independent Zig
+browser under AGPL-3.0. [Obscura](https://github.com/h4ckf0r0day/obscura)
+describes a Rust headless browser and lists Apache-2.0. Both remain
+provisional pending independent compatibility, security and performance
+measurements. Their published performance claims were not used as evidence.
+[Ego Lite](https://github.com/citrolabs/ego-lite) describes a separate
+shared browser application with agent Spaces and an ego-browser integration,
+rather than an embeddable lightweight rendering engine. The repository is MIT;
+the browser application is a separate download, with macOS and Windows
+listed and Linux on its roadmap. Its application distribution terms and
+isolation model require separate evaluation before integration.
