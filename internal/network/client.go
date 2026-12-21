@@ -10,12 +10,21 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ZianConradie/FeatherBrowser/internal/config"
 	"github.com/ZianConradie/FeatherBrowser/internal/security"
+)
+
+const (
+	maxNetworkAttempts = 3
+	retryBaseDelay     = 200 * time.Millisecond
+	retryMaxDelay      = 2 * time.Second
+	maxRetryAfterWait  = 5 * time.Second
 )
 
 // Sentinel errors for network operations.
@@ -27,6 +36,7 @@ var (
 	ErrDecodeResponse       = errors.New("unable to decode response")
 	ErrTooManyRedirects     = errors.New("maximum redirects exceeded")
 	ErrInvalidRedirect      = errors.New("invalid redirect target")
+	ErrRateLimited          = errors.New("domain is in a rate-limit cooldown")
 )
 
 // Request describes one bounded HTTP request.
@@ -35,6 +45,10 @@ type Request struct {
 	URL     string
 	Headers http.Header
 	Body    []byte
+	// ReadOnly marks a non-state-changing request (for example a search POST)
+	// as eligible for bounded automatic retries. GET/HEAD/OPTIONS/TRACE are
+	// already treated as safe; state-changing methods are never retried.
+	ReadOnly bool
 }
 
 // Response is a bounded HTTP response. Non-2xx status codes are returned as
@@ -54,6 +68,7 @@ type Client struct {
 	policy     security.Policy
 	limits     config.NetworkConfig
 	semaphore  chan struct{}
+	domains    *domainLimiter
 }
 
 // New builds a networking client from a validated configuration.
@@ -105,6 +120,7 @@ func New(cfg config.Config) (*Client, error) {
 		policy:     policy,
 		limits:     cfg.Network,
 		semaphore:  make(chan struct{}, cfg.Network.MaxConcurrent),
+		domains:    newDomainLimiter(),
 	}, nil
 }
 
@@ -123,7 +139,8 @@ func (c *Client) Get(ctx context.Context, rawURL string) (*Response, error) {
 
 // Do performs a bounded HTTP request. It honors context cancellation, a
 // per-request timeout, offline mode, private-network blocking, redirect limits,
-// concurrency limits, response byte limits and decompression expansion limits.
+// concurrency limits, response byte limits, decompression expansion limits and
+// bounded retries for safe read-only requests, including Retry-After.
 func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("%w: nil context", ErrInvalidRequest)
@@ -153,7 +170,63 @@ func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 		defer cancel()
 	}
 
-	httpReq, err := http.NewRequestWithContext(reqCtx, method, parsed.String(), bytes.NewReader(request.Body))
+	host := parsed.Hostname()
+	if wait := c.domains.delay(host, time.Now()); wait > 0 {
+		if wait > maxRetryAfterWait {
+			return nil, fmt.Errorf("%w: host %s cooldown %s", ErrRateLimited, host, wait.Round(time.Millisecond))
+		}
+		if err := waitForRetry(reqCtx, wait); err != nil {
+			return nil, normalizeTransportError(err)
+		}
+	}
+
+	attempts := 1
+	if retrySafe(method, request.ReadOnly) {
+		attempts = maxNetworkAttempts
+	}
+	start := time.Now()
+	for attempt := 0; attempt < attempts; attempt++ {
+		if err := reqCtx.Err(); err != nil {
+			return nil, normalizeTransportError(err)
+		}
+		response, err := c.doOnce(reqCtx, method, parsed.String(), request)
+		if err != nil {
+			if attempt+1 < attempts && reqCtx.Err() == nil && transientNetworkError(err) {
+				if waitErr := waitForRetry(reqCtx, retryDelay(attempt)); waitErr != nil {
+					return nil, normalizeTransportError(waitErr)
+				}
+				continue
+			}
+			return nil, err
+		}
+		if !retryableStatus(response.StatusCode) || attempt+1 >= attempts {
+			retryAfter, _ := parseRetryAfter(response.Headers.Get("Retry-After"), time.Now())
+			c.domains.observe(host, response.StatusCode, retryAfter, time.Now())
+			response.Duration = time.Since(start)
+			return response, nil
+		}
+		retryAfter, hasRetryAfter := parseRetryAfter(response.Headers.Get("Retry-After"), time.Now())
+		if hasRetryAfter && retryAfter > maxRetryAfterWait {
+			c.domains.observe(host, response.StatusCode, retryAfter, time.Now())
+			response.Duration = time.Since(start)
+			return response, nil
+		}
+		wait := retryDelay(attempt)
+		if hasRetryAfter {
+			wait = retryAfter
+		}
+		if wait > maxRetryAfterWait {
+			wait = maxRetryAfterWait
+		}
+		if err := waitForRetry(reqCtx, wait); err != nil {
+			return nil, normalizeTransportError(err)
+		}
+	}
+	return nil, fmt.Errorf("%w: retry loop exhausted", ErrInvalidRequest)
+}
+
+func (c *Client) doOnce(ctx context.Context, method, target string, request Request) (*Response, error) {
+	httpReq, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(request.Body))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
 	}
@@ -169,8 +242,8 @@ func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 	select {
 	case c.semaphore <- struct{}{}:
 		defer func() { <-c.semaphore }()
-	case <-reqCtx.Done():
-		return nil, normalizeTransportError(reqCtx.Err())
+	case <-ctx.Done():
+		return nil, normalizeTransportError(ctx.Err())
 	}
 
 	start := time.Now()
@@ -203,6 +276,97 @@ func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 		URL:        resp.Request.URL.String(),
 		Duration:   time.Since(start),
 	}, nil
+}
+
+func retrySafe(method string, readOnly bool) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+		return true
+	case http.MethodPost:
+		return readOnly
+	default:
+		return false
+	}
+}
+
+func retryableStatus(status int) bool {
+	switch status {
+	case http.StatusRequestTimeout, http.StatusTooEarly, http.StatusTooManyRequests,
+		http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
+func retryDelay(attempt int) time.Duration {
+	if attempt < 0 {
+		attempt = 0
+	}
+	delay := retryBaseDelay << attempt
+	if delay > retryMaxDelay || delay <= 0 {
+		return retryMaxDelay
+	}
+	return delay
+}
+
+func parseRetryAfter(value string, now time.Time) (time.Duration, bool) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0, false
+	}
+	if seconds, err := strconv.ParseUint(value, 10, 64); err == nil {
+		if seconds > uint64(maxRetryAfterWait/time.Second) {
+			return maxRetryAfterWait + time.Second, true
+		}
+		return time.Duration(seconds) * time.Second, true
+	} else if errors.Is(err, strconv.ErrRange) {
+		return maxRetryAfterWait + time.Second, true
+	}
+	if when, err := http.ParseTime(value); err == nil {
+		delay := when.Sub(now)
+		if delay < 0 {
+			return 0, true
+		}
+		return delay, true
+	}
+	return 0, false
+}
+
+func waitForRetry(ctx context.Context, delay time.Duration) error {
+	if delay <= 0 {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+			return nil
+		}
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func transientNetworkError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) ||
+		errors.Is(err, security.ErrOffline) || errors.Is(err, security.ErrBlockedPrivateNetwork) ||
+		errors.Is(err, ErrInvalidRequest) || errors.Is(err, ErrResponseTooLarge) ||
+		errors.Is(err, ErrDecompressedTooLarge) || errors.Is(err, ErrUnsupportedEncoding) ||
+		errors.Is(err, ErrDecodeResponse) || errors.Is(err, ErrTooManyRedirects) ||
+		errors.Is(err, ErrInvalidRedirect) || errors.Is(err, ErrRateLimited) {
+		return false
+	}
+	var netErr net.Error
+	return errors.As(err, &netErr) && (netErr.Timeout() || netErr.Temporary())
 }
 
 func normalizeTransportError(err error) error {

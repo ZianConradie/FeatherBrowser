@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -28,7 +29,6 @@ const (
 )
 
 var stubCommands = map[string]bool{
-	"search":  true,
 	"extract": true,
 	"browse":  true,
 	"crawl":   true,
@@ -36,6 +36,21 @@ var stubCommands = map[string]bool{
 	"session": true,
 	"serve":   true,
 	"mcp":     true,
+}
+
+// searchClientFactory is replaced in tests to inject deterministic providers.
+var searchClientFactory = func(cfg config.Config) (*featherbrowser.Client, error) {
+	return featherbrowser.New(cfg)
+}
+
+// cliCacheDir resolves the default persistent search cache directory for CLI
+// invocations when no cache.dir is configured. Tests replace it to stay isolated.
+var cliCacheDir = func() (string, error) {
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, "featherbrowser", "search-cache"), nil
 }
 
 func main() {
@@ -55,6 +70,8 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 	case "version":
 		fmt.Fprintf(stdout, "featherbrowser %s\n", version)
 		return exitOK
+	case "search":
+		return runSearchCommand(args[1:], stdout, stderr, lookupEnv)
 	case "config", "doctor":
 		flags, parseErr := parseCommonFlags(command, args[1:], false)
 		if parseErr != nil {
@@ -99,7 +116,7 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 			}
 			writeError(stderr, flags.json, featherbrowser.NewError(
 				"NOT_IMPLEMENTED",
-				"the "+command+" capability is not implemented in Milestone 1 (Foundation)",
+				"the "+command+" capability is not implemented yet (planned for a later milestone)",
 				false,
 				featherbrowser.ErrNotImplemented,
 			))
@@ -124,11 +141,12 @@ Usage:
   featherbrowser <command> [options]
 
 Commands:
+  search    Search using adaptive metasearch providers
   config    Show effective configuration (default TOML; use --json for JSON)
   doctor    Diagnose foundation readiness and optional dependencies
   version   Show version
-  search, extract, browse, crawl, cache, session, serve, mcp
-            Interface skeletons; not implemented in Milestone 1
+  extract, browse, crawl, cache, session, serve, mcp
+            Interface skeletons; not implemented yet
 
 Common options:
   --config PATH                    Configuration file (TOML)
@@ -141,6 +159,7 @@ Common options:
   --max-redirects N                Maximum redirects to follow
   --max-concurrent N               Maximum concurrent network requests
   --tls-ca-file PATH               Additional trusted TLS CA certificates (PEM)
+  --cache-dir PATH                 Search cache directory (CLI default: user cache dir)
   --log-level LEVEL                off, error, warn, info, debug or trace
   -h, --help                       Show this help
 `, version)
@@ -158,14 +177,21 @@ type commonFlags struct {
 	maxRedirects    int
 	maxConcurrent   int
 	tlsCAFile       string
+	cacheDir        string
 	logLevel        string
 	visited         map[string]bool
+
+	mode          string
+	providers     string
+	category      string
+	depth         string
+	searchResults int
+	forceRefresh  bool
+	attribution   bool
+	positional    []string
 }
 
-func parseCommonFlags(command string, args []string, allowPositional bool) (*commonFlags, error) {
-	flags := &commonFlags{}
-	fs := flag.NewFlagSet(command, flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
+func registerCommonFlags(fs *flag.FlagSet, flags *commonFlags) {
 	fs.BoolVar(&flags.json, "json", false, "machine-readable JSON output")
 	fs.StringVar(&flags.configFile, "config", "", "configuration file path")
 	fs.BoolVar(&flags.offline, "offline", false, "prohibit all external network requests")
@@ -176,7 +202,15 @@ func parseCommonFlags(command string, args []string, allowPositional bool) (*com
 	fs.IntVar(&flags.maxRedirects, "max-redirects", 0, "maximum redirects")
 	fs.IntVar(&flags.maxConcurrent, "max-concurrent", 0, "maximum concurrent requests")
 	fs.StringVar(&flags.tlsCAFile, "tls-ca-file", "", "additional trusted TLS CA file")
+	fs.StringVar(&flags.cacheDir, "cache-dir", "", "search cache directory")
 	fs.StringVar(&flags.logLevel, "log-level", "", "log level")
+}
+
+func parseCommonFlags(command string, args []string, allowPositional bool) (*commonFlags, error) {
+	flags := &commonFlags{}
+	fs := flag.NewFlagSet(command, flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	registerCommonFlags(fs, flags)
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return &commonFlags{help: true}, nil
@@ -186,6 +220,70 @@ func parseCommonFlags(command string, args []string, allowPositional bool) (*com
 	if !allowPositional && fs.NArg() != 0 {
 		return nil, featherbrowser.NewError("INVALID_ARGUMENT", "unexpected positional arguments", false, nil)
 	}
+	flags.visited = make(map[string]bool)
+	fs.Visit(func(f *flag.Flag) { flags.visited[f.Name] = true })
+	return flags, nil
+}
+
+var searchValueFlags = map[string]bool{
+	"config": true, "timeout": true, "max-response-bytes": true,
+	"max-decompressed-bytes": true, "max-redirects": true, "max-concurrent": true,
+	"tls-ca-file": true, "cache-dir": true, "log-level": true, "mode": true, "providers": true,
+	"category": true, "depth": true, "max-results": true,
+}
+
+// reorderSearchArgs allows flags before or after the positional query while
+// leaving post-"--" tokens untouched. Go's flag package otherwise stops at the
+// first positional argument.
+func reorderSearchArgs(args []string) []string {
+	flagArgs := make([]string, 0, len(args))
+	positional := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			positional = append(positional, args[i+1:]...)
+			break
+		}
+		if strings.HasPrefix(arg, "-") && arg != "-" {
+			name := strings.TrimLeft(arg, "-")
+			if eq := strings.IndexByte(name, '='); eq >= 0 {
+				name = name[:eq]
+			}
+			flagArgs = append(flagArgs, arg)
+			if searchValueFlags[name] && !strings.Contains(arg, "=") && i+1 < len(args) {
+				i++
+				flagArgs = append(flagArgs, args[i])
+			}
+			continue
+		}
+		positional = append(positional, arg)
+	}
+	ordered := make([]string, 0, len(flagArgs)+len(positional)+1)
+	ordered = append(ordered, flagArgs...)
+	ordered = append(ordered, "--")
+	ordered = append(ordered, positional...)
+	return ordered
+}
+
+func parseSearchFlags(args []string) (*commonFlags, error) {
+	flags := &commonFlags{}
+	fs := flag.NewFlagSet("search", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	registerCommonFlags(fs, flags)
+	fs.StringVar(&flags.mode, "mode", "", "provider selection mode: auto, selected or all")
+	fs.StringVar(&flags.providers, "providers", "", "comma-separated provider names for selected mode")
+	fs.StringVar(&flags.category, "category", "", "search category")
+	fs.StringVar(&flags.depth, "depth", "", "search depth: quick, standard or deep")
+	fs.IntVar(&flags.searchResults, "max-results", 0, "maximum results to return")
+	fs.BoolVar(&flags.forceRefresh, "force-refresh", false, "bypass cached results")
+	fs.BoolVar(&flags.attribution, "attribution", false, "include provider attribution in plain output")
+	if err := fs.Parse(reorderSearchArgs(args)); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return &commonFlags{help: true}, nil
+		}
+		return nil, featherbrowser.NewError("INVALID_ARGUMENT", err.Error(), false, err)
+	}
+	flags.positional = append([]string(nil), fs.Args()...)
 	flags.visited = make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { flags.visited[f.Name] = true })
 	return flags, nil
@@ -249,6 +347,10 @@ func loadConfig(flags *commonFlags, lookupEnv func(string) (string, bool)) (conf
 		v := flags.tlsCAFile
 		opts.Overrides.TLSCAFile = &v
 	}
+	if flags.visited["cache-dir"] {
+		v := flags.cacheDir
+		opts.Overrides.CacheDir = &v
+	}
 	if flags.visited["log-level"] {
 		v := flags.logLevel
 		opts.Overrides.LoggingLevel = &v
@@ -256,6 +358,11 @@ func loadConfig(flags *commonFlags, lookupEnv func(string) (string, bool)) (conf
 	cfg, err := config.Load(opts)
 	if err != nil {
 		return config.Config{}, err
+	}
+	if cfg.Cache.Dir == "" {
+		if dir, dirErr := cliCacheDir(); dirErr == nil {
+			cfg.Cache.Dir = dir
+		}
 	}
 	return cfg, nil
 }
@@ -308,6 +415,159 @@ func runDoctor(stdout, stderr io.Writer, flags *commonFlags, cfg config.Config) 
 		}
 	}
 	return exitOK
+}
+
+func runSearchCommand(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string, bool)) int {
+	flags, parseErr := parseSearchFlags(args)
+	if parseErr != nil {
+		writeError(stderr, jsonRequested(args), classifyError(parseErr))
+		return exitUsage
+	}
+	if flags.help {
+		writeSearchHelp(stdout)
+		return exitOK
+	}
+	if len(flags.positional) == 0 {
+		writeError(stderr, flags.json, featherbrowser.NewError("INVALID_ARGUMENT", "search requires a query", false, nil))
+		return exitUsage
+	}
+	query := flags.positional[0]
+	if len(flags.positional) > 1 {
+		query = strings.Join(flags.positional, " ")
+	}
+	if flags.visited["max-results"] && flags.searchResults < 1 {
+		writeError(stderr, flags.json, featherbrowser.NewError("INVALID_ARGUMENT", "--max-results must be positive", false, nil))
+		return exitUsage
+	}
+	cfg, err := loadConfig(flags, lookupEnv)
+	if err != nil {
+		ferr := classifyError(err)
+		writeError(stderr, flags.json, ferr)
+		if ferr.Code == "INVALID_ARGUMENT" {
+			return exitUsage
+		}
+		return exitFailure
+	}
+	request := featherbrowser.SearchRequest{Query: query}
+	if flags.visited["mode"] {
+		request.Mode = strings.TrimSpace(flags.mode)
+	}
+	if flags.visited["category"] {
+		request.Category = strings.TrimSpace(flags.category)
+	}
+	if flags.visited["depth"] {
+		request.Depth = strings.TrimSpace(flags.depth)
+	}
+	if flags.visited["max-results"] {
+		request.MaxResults = flags.searchResults
+	}
+	if flags.visited["providers"] {
+		request.Providers = splitCommaList(flags.providers)
+		if !flags.visited["mode"] {
+			request.Mode = config.SearchModeSelected
+		}
+	}
+	request.ForceRefresh = flags.forceRefresh
+
+	client, err := searchClientFactory(cfg)
+	if err != nil {
+		ferr := classifyError(err)
+		writeError(stderr, flags.json, ferr)
+		if ferr.Code == "INVALID_ARGUMENT" {
+			return exitUsage
+		}
+		return exitFailure
+	}
+	defer client.Close()
+	response, err := client.Search(context.Background(), request)
+	if err != nil {
+		ferr := classifyError(err)
+		writeError(stderr, flags.json, ferr)
+		if ferr.Code == "INVALID_ARGUMENT" {
+			return exitUsage
+		}
+		return exitFailure
+	}
+	if flags.json {
+		data, err := json.MarshalIndent(response, "", "  ")
+		if err != nil {
+			writeError(stderr, true, featherbrowser.NewError("SERIALIZATION_ERROR", err.Error(), false, err))
+			return exitFailure
+		}
+		fmt.Fprintln(stdout, string(data))
+		return exitOK
+	}
+	writeCompactResults(stdout, response, flags.attribution)
+	if response.Partial {
+		for _, status := range response.Providers {
+			if status.Status == "error" {
+				fmt.Fprintf(stderr, "warning: provider %s failed: %s\n", status.Provider, status.Code)
+			}
+		}
+	}
+	return exitOK
+}
+
+func splitCommaList(value string) []string {
+	parts := strings.Split(value, ",")
+	result := make([]string, 0, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part != "" {
+			result = append(result, part)
+		}
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
+}
+
+func writeCompactResults(w io.Writer, response featherbrowser.SearchResponse, attribution bool) {
+	for index, result := range response.Results {
+		fmt.Fprintf(w, "[%d] %s\n%s\n", result.Rank, result.Title, result.URL)
+		if result.Description != "" {
+			fmt.Fprintln(w, result.Description)
+		}
+		if attribution {
+			providers := result.Providers
+			if len(providers) == 0 && result.Provider != "" {
+				providers = []string{result.Provider}
+			}
+			if len(providers) > 0 {
+				fmt.Fprintf(w, "Source: %s\n", strings.Join(providers, ", "))
+			}
+		}
+		if index < len(response.Results)-1 {
+			fmt.Fprintln(w)
+		}
+	}
+}
+
+func writeSearchHelp(w io.Writer) {
+	fmt.Fprintf(w, `Usage:
+  featherbrowser search [options] <query>
+
+Search using adaptive metasearch providers. The supplied query is sent to
+providers unchanged and is never rewritten or expanded.
+
+Search options:
+  --mode auto|selected|all          Provider selection mode (default auto)
+  --providers NAME1,NAME2           Comma-separated providers for selected mode
+  --category CATEGORY               general, news, code, repositories, docs,
+                                    documentation, academic, images or video
+  --depth quick|standard|deep       Search depth preset (default standard)
+  --max-results N                   Maximum results (1-%d)
+  --force-refresh                   Bypass cached results
+  --attribution                     Include provider attribution in plain output
+  --json                            Machine-readable structured output
+  --offline                         Prohibit all external network requests
+  --allow-private-network           Explicitly allow trusted local/private destinations
+  --config PATH                     Configuration file (TOML)
+  --cache-dir PATH                  Search cache directory
+  --timeout DURATION                Per-request timeout (e.g. 30s)
+  -h, --help                        Show this help
+`, config.MaxSearchResults)
 }
 
 func classifyError(err error) *featherbrowser.Error {

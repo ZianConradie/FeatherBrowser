@@ -27,7 +27,17 @@ The intended interface priority is CLI → Go library → localhost HTTP API →
 
 ## Development status
 
-**Milestone 1 — Foundation: implemented, audited and natively qualified on Linux, Windows and macOS.** The shared Go module, configuration/key precedence, security/network foundations, public library skeleton and CLI skeleton exist. Search, extraction, browsing and crawling are not implemented yet; their CLI and library entry points return `NOT_IMPLEMENTED`. FeatherBrowser v0.1.0 remains the standalone project target; versioning follows semantic versioning beginning at v0.1.0, and pre-1.0 breaking API changes are documented. The nine milestones, tests and acceptance criteria are in [ROADMAP.md](ROADMAP.md); no release schedule or performance claims are made. See [docs/milestone1-report.md](docs/milestone1-report.md) for verification evidence and limitations, [docs/architecture.md](docs/architecture.md) for module boundaries, and [AGENTS.md](AGENTS.md) for mandatory development rules.
+**Milestone 1 — Foundation: implemented, audited and natively qualified on Linux, Windows and macOS.** The shared Go module, configuration/key precedence, security/network foundations, public library and CLI foundations exist.
+
+**Milestone 2 — Search: implemented and locally verified on Linux/amd64.** Search is functional through the CLI and typed Go library with six keyless, free, permission-conscious providers (Wikipedia, Wikinews, GitHub repositories, Stack Exchange, FreeSerp Global and Tavily keyless search); automatic/selected/all modes; adaptive local provider statistics; deterministic reciprocal rank fusion; URL canonical deduplication and attribution; category/depth presets; compact and structured output; partial-success handling; and an exact-request TTL cache (default 24h) with force-refresh, cache status and retrieval timestamps. The cache is in-memory per client and, when `cache.dir` is configured (the CLI default is the user cache directory), a bounded persistent disk cache shared across separate CLI invocations. Shared networking includes bounded retries, Retry-After handling and an adaptive per-domain cooldown after rate-limit signals. Extraction, browsing and crawling remain unimplemented `NOT_IMPLEMENTED` entry points. Native CI qualification for the uncommitted Milestone 2 changes is pending approval to commit/push.
+
+```sh
+featherbrowser search "golang context cancellation"
+featherbrowser search --mode selected --providers wikipedia --json "Go programming language"
+featherbrowser search --category news --depth quick "technology"
+```
+
+FeatherBrowser v0.1.0 remains the standalone project target; versioning follows semantic versioning beginning at v0.1.0, and pre-1.0 breaking API changes are documented. The nine milestones, tests and acceptance criteria are in [ROADMAP.md](ROADMAP.md); no release schedule or performance claims are made. See [docs/milestone2-report.md](docs/milestone2-report.md) for search evidence and limitations, [docs/milestone1-report.md](docs/milestone1-report.md) for foundation evidence, [docs/architecture.md](docs/architecture.md) for module boundaries, and [AGENTS.md](AGENTS.md) for mandatory development rules.
 
 ### FeatherAgent is a separate integration
 

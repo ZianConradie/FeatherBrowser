@@ -25,10 +25,13 @@ type Overrides struct {
 	TLSCAFile                   *string
 	SearchDepth                 *string
 	SearchMaxResults            *int
+	SearchMode                  *string
+	SearchCategory              *string
 	ExtractFormat               *string
 	ExtractMaxChars             *int
 	CacheEnabled                *bool
 	CacheTTL                    *time.Duration
+	CacheDir                    *string
 	BrowserEngine               *string
 	BrowserHeadless             *bool
 	LoggingLevel                *string
@@ -212,6 +215,14 @@ func applyEnvironment(cfg *Config, getenv func(string) (string, bool)) error {
 			cfg.Search.MaxResults = n
 			return nil
 		}},
+		{"FEATHERBROWSER_SEARCH_MODE", func(v string) error {
+			cfg.Search.Mode = strings.TrimSpace(v)
+			return nil
+		}},
+		{"FEATHERBROWSER_SEARCH_CATEGORY", func(v string) error {
+			cfg.Search.Category = strings.TrimSpace(v)
+			return nil
+		}},
 		{"FEATHERBROWSER_EXTRACT_FORMAT", func(v string) error {
 			cfg.Extract.Format = v
 			return nil
@@ -238,6 +249,10 @@ func applyEnvironment(cfg *Config, getenv func(string) (string, bool)) error {
 				return err
 			}
 			cfg.Cache.TTL = Duration(d)
+			return nil
+		}},
+		{"FEATHERBROWSER_CACHE_DIR", func(v string) error {
+			cfg.Cache.Dir = v
 			return nil
 		}},
 		{"FEATHERBROWSER_BROWSER_ENGINE", func(v string) error {
@@ -301,6 +316,12 @@ func applyOverrides(cfg *Config, o Overrides) {
 	if o.SearchMaxResults != nil {
 		cfg.Search.MaxResults = *o.SearchMaxResults
 	}
+	if o.SearchMode != nil {
+		cfg.Search.Mode = *o.SearchMode
+	}
+	if o.SearchCategory != nil {
+		cfg.Search.Category = *o.SearchCategory
+	}
 	if o.ExtractFormat != nil {
 		cfg.Extract.Format = *o.ExtractFormat
 	}
@@ -312,6 +333,9 @@ func applyOverrides(cfg *Config, o Overrides) {
 	}
 	if o.CacheTTL != nil {
 		cfg.Cache.TTL = Duration(*o.CacheTTL)
+	}
+	if o.CacheDir != nil {
+		cfg.Cache.Dir = *o.CacheDir
 	}
 	if o.BrowserEngine != nil {
 		cfg.Browser.Engine = *o.BrowserEngine

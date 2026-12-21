@@ -1,25 +1,28 @@
-# Architecture (Milestone 1 — Foundation)
+# Architecture (Milestone 2 — Search)
 
-Status: Foundation milestone implementation. This document describes the
-current module boundaries and shared foundations only. Later capabilities are
-not implemented yet and remain governed by `SPEC.md` and `ROADMAP.md`.
+Status: Milestone 2 Search implemented and locally verified; previous milestones
+provide the shared foundation. This document describes current module boundaries
+and behaviors. Later capabilities (extraction/conversion, persistence, browser,
+crawling, HTTP API, MCP) remain governed by `SPEC.md` and `ROADMAP.md` and are
+not implemented yet. See `docs/milestone2-report.md` for search evidence and
+limitations.
 
 ## Module layout
 
 ```text
 FeatherBrowser/
-├── cmd/featherbrowser/       # Initial CLI skeleton
+├── cmd/featherbrowser/       # CLI (config, doctor, version, search; later stubs)
 ├── internal/
 │   ├── config/               # Shared configuration model, TOML loading, precedence, validation
 │   ├── security/             # Offline policy, private-network blocking, URL/TLS validation
 │   ├── network/              # Shared bounded HTTP client (HTTP/1.1 and HTTP/2 via Go transport)
-│   ├── search/               # Skeleton for Milestone 2
+│   ├── search/               # Search providers, adaptive orchestration, RRF, URL normalization, TTL cache
 │   ├── extract/              # Skeleton for Milestone 3
 │   ├── storage/              # Skeleton for Milestone 4 (storage choice provisional)
 │   ├── browser/              # Skeleton for Milestone 5 (engines provisional)
 │   ├── crawl/                # Skeleton for Milestone 6
 │   └── optimize/             # Skeleton for later character optimization work
-├── pkg/featherbrowser/       # Public typed, context-aware Go library skeleton
+├── pkg/featherbrowser/       # Public typed, context-aware Go library
 ├── benchmarks/               # Local deterministic foundation benchmarks
 ├── tests/                    # Black-box deterministic fixtures/smoke tests
 ├── docs/                     # Architecture, methodology, audits and reports
@@ -27,10 +30,12 @@ FeatherBrowser/
 ```
 
 Dependency direction: `cmd` and `pkg/featherbrowser` depend on shared
-foundations (`internal/config`, `internal/security`, `internal/network`).
-Capability modules stay independent behind those shared foundations while
-interfaces wrap the same core. `pkg/featherbrowser` is the primary intended
-integration surface for FeatherAgent.
+foundations (`internal/config`, `internal/security`, `internal/network`) and the
+independent capability module `internal/search`. Capability modules stay
+independent behind shared foundations while interfaces wrap the same core.
+`pkg/featherbrowser` is the primary intended integration surface for
+FeatherAgent. Search provider adapters are isolated from cache/ranking/CLI and
+communicate only through `search.Provider` and shared `network.HTTPDoer`.
 
 ## Configuration
 
@@ -58,6 +63,8 @@ FEATHERBROWSER_SECURITY_ALLOW_PRIVATE_NETWORK
 FEATHERBROWSER_SECURITY_TLS_CA_FILE
 FEATHERBROWSER_SEARCH_DEPTH
 FEATHERBROWSER_SEARCH_MAX_RESULTS
+FEATHERBROWSER_SEARCH_MODE
+FEATHERBROWSER_SEARCH_CATEGORY
 FEATHERBROWSER_EXTRACT_FORMAT
 FEATHERBROWSER_EXTRACT_MAX_CHARS
 FEATHERBROWSER_CACHE_ENABLED
@@ -67,22 +74,27 @@ FEATHERBROWSER_BROWSER_HEADLESS
 FEATHERBROWSER_LOGGING_LEVEL
 ```
 
-Defaults that are not explicitly approved in the transcript (for example
-timeouts, byte limits, concurrency, search result counts and character caps)
-are provisional implementation choices documented in `docs/milestone1-report.md`.
-The default cache TTL of 24 hours is an approved requirement.
+Search config fields are `search.depth` (`quick|standard|deep`, default
+`standard`), `search.max_results` (1–100, provisional default 10),
+`search.mode` (`auto|selected|all`, default `auto`) and `search.category`
+(default `general`). Providers are supplied per request/CLI or injected into the
+engine rather than stored in config, keeping `Config` comparable and JSON/TOML
+round-trippable. Defaults not approved in the transcript are provisional
+implementation choices documented in `docs/milestone1-report.md` and
+`docs/milestone2-report.md`; cache TTL default 24 hours is approved.
 
 ## Shared networking and security
 
 `internal/security.Policy` and `internal/network.Client` enforce:
 
 - **Offline enforcement:** offline mode rejects requests before DNS resolution,
-  dialing or HTTP work, including any future browser-engine traffic routed
-  through the shared policy. Offline is enforced, not advisory.
+  dialing or HTTP work, including browser-engine traffic when added and all
+  provider HTTP traffic in search. Offline is enforced, not advisory.
 - **Private-network protection:** loopback, private, link-local, multicast,
   unspecified, carrier-grade NAT, documentation, benchmarking and reserved
   ranges are blocked by default. Explicit `security.allow_private_network` (or
-  `--allow-private-network`) is required for trusted local services.
+  `--allow-private-network`) is required for trusted local services; live
+  providers are public and use the default blocked-private policy.
 - **DNS-rebinding protection:** the dialer resolves destinations and validates
   every resolved address before connecting to a validated IP address.
 - **TLS verification:** certificate verification is always enabled (TLS 1.2
@@ -92,34 +104,125 @@ The default cache TTL of 24 hours is an approved requirement.
   decompressed expansion, maximum redirects, per-host connection bounds and a
   global concurrency semaphore. Context cancellation propagates through waits,
   dialing, HTTP work and response reads.
+- **Bounded retries and rate limits:** read-only requests are retried at most
+  three times total on retryable statuses/transient timeouts with exponential
+  backoff (200 ms base, 2 s cap); state-changing requests are never retried
+  automatically. `Retry-After` (seconds or HTTP date) is honored up to 5 s. A
+  bounded session-local per-domain cooldown reacts to 429/`Retry-After` signals
+  with exponential penalty; longer cooldowns fail fast as `ErrRateLimited`.
+  Retries/waits honor context cancellation. No proxy rotation or restriction
+  evasion exists.
 - **Safe redirects:** redirect targets are limited and validated to HTTP/HTTPS.
 - **Response decoding:** gzip is decoded with an independent expansion limit;
   unsupported encodings and malformed gzip are rejected.
-- **No proxy bypass:** proxy support is intentionally not enabled in Milestone 1.
-  When added, proxy connections must use the same validation policy.
+- **No proxy bypass:** proxy support is intentionally not enabled yet. When
+  added, proxy connections must use the same validation policy.
 
 Fetched content is treated as untrusted. No remote telemetry, analytics or
 automatic crash reporting exists. Credentials/cookies/auth headers must never
 appear in ordinary output or logs.
 
+## Search capability
+
+`internal/search` is independent behind shared networking/config:
+
+- **Provider contract:** `Provider` (`Name`, `Categories`, `Search`),
+  query-preserving `ProviderRequest`/`ProviderResponse`/`ProviderResult`, and
+  classified `ProviderError` with stable codes/retryability.
+- **Initial providers:** keyless read-only Wikipedia and Wikinews (MediaWiki
+  Action API with compliant User-Agent), GitHub repository search (keyless
+  unauthenticated endpoint, no code search), Stack Exchange/Stack Overflow
+  search (keyless, attribution retained, HTML-cleaned body, 300-rune truncation),
+  FreeSerp Global web search (keyless GET, provider identifier headers, bounded
+  size) and Tavily Search in its documented keyless mode (`POST` with
+  `X-Tavily-Access-Mode: keyless`, no bearer credential). Adapters share
+  HTTP/JSON/HTML helpers only. Wikipedia/Wikinews require Wikimedia-compliant
+  user agent; GitHub requires user agent; none require paid APIs, accounts or
+  keys. Rate-limit responses are surfaced as retryable `RATE_LIMITED` and
+  per-domain cooldowns fail fast with the same classification; retry attempts
+  (if any) are performed only by the shared network client for safe read-only
+  requests, never inside adapters.
+- **Modes:** `auto` (default adaptive selection), `selected` (explicit provider
+  list), and `all` (all category-eligible providers). Auto orders providers by
+  locally collected availability/latency/quality score and health, starts with
+  the depth preset initial count (Quick 1, Standard 2, Deep 3), expands one at a
+  time only while unique results are below `max_results`, and avoids unhealthy
+  providers while healthy alternatives exist. Provider calls run concurrently
+  within `network.max_concurrent` and engine semaphore bounds; cancellation
+  propagates and returns context errors.
+- **Aggregation/dedup:** deterministic reciprocal rank fusion with `k = 60`;
+  ordering by score, best rank, canonical URL, title and provider; canonical URL
+  normalization removes fragments, default ports, tracking parameters, query
+  ordering differences and trailing slashes (except root), and strips `www.`
+  only for the canonical key. Results retain provider attribution (`Provider`
+  primary + `Providers` list) and score. Invalid/userinfo URLs are rejected.
+  No page content dedup until retrieval/extraction.
+- **Categories:** `general`, `news`, `code`, `repositories`, `docs`,
+  `documentation`, `academic`, `images`, `video` are accepted request values;
+  category-aware provider eligibility is enforced. Images/video currently have
+  no provider and return `NO_PROVIDER` rather than false support. Wikipedia/
+  Wikinews/GitHub/Stack Exchange/FreeSerp/Tavily mappings are documented in
+  `docs/milestone2-report.md`.
+- **Cache:** in-memory exact-request TTL cache defaulting to 24h (`cache.ttl`),
+  max 1024 entries, key including exact query/mode/category/depth/max_results/
+  providers in request order with collision-safe encoding. Only non-partial
+  successful responses are cached; force-refresh bypasses and refreshes; hits
+  preserve original UTC `retrieved_at`; cache statuses are `hit`, `miss`,
+  `bypass`, `disabled`. When `cache.dir` is set, a bounded validated search-only
+  disk cache (atomic temp-write/rename, 0600 files in a 0700 directory, 1024
+  entries / 16 MiB / 1 MiB record caps, SHA-256 request-key filenames) is shared
+  across processes; the CLI defaults it to `<UserCacheDir>/featherbrowser/
+  search-cache`, while the Go library stays in-memory unless configured. Partial
+  successes and failures are never cached as success. Cache persistence is
+  limited to search responses, not the future general storage architecture.
+- **Networking:** shared client applies timeouts, byte/decompression/redirect/
+  concurrency limits, offline/private-network blocking, bounded retries for safe
+  read-only requests (max 3 attempts, 200 ms base backoff capped at 2 s;
+  state-changing requests never auto-retried), Retry-After handling capped at
+  5 s, and a session-local adaptive per-domain cooldown after 429/Retry-After
+  signals (500 ms base doubling to 30 s, bounded to 256 hosts, fail fast with
+  `ErrRateLimited` beyond the 5 s wait). Stack Exchange API `backoff` is also
+  honored. No proxy rotation/evasion is implemented.
+- **Output model:** compact plain CLI output (rank/title, URL, description,
+  optional source attribution); structured JSON response includes query, mode,
+  category, depth, max_results, results with rank/url/title/description/
+  provider(s)/score, partial flag, UTC `retrieved_at`, `cache_status` and
+  per-provider status/error codes/durations. Query is never rewritten or
+  expanded.
+
 ## Interfaces
 
-- CLI: `featherbrowser config`, `featherbrowser doctor`, `featherbrowser version`
-  plus explicit `NOT_IMPLEMENTED` stubs for later capability commands.
-- Public Go library: `featherbrowser.New(config)`, `Config` (including exported
-  section aliases and `Duration`), `LoadConfig`, `Doctor`, and typed
-  context-aware skeletons (`Search`, `Extract`, `Browse`, `Crawl`) that return
-  structured `NOT_IMPLEMENTED` errors until their milestones. Configuration
-  loading errors are also returned as structured `Error` values.
+- CLI: `featherbrowser search` (functional), `config`, `doctor`, `version`, plus
+  explicit `NOT_IMPLEMENTED` stubs for `extract`, `browse`, `crawl`, `cache`,
+  `session`, `serve`, `mcp`.
+  Search flags: `--mode`, `--providers`, `--category`, `--depth`,
+  `--max-results`, `--force-refresh`, `--attribution`, `--json` plus common
+  flags (`--config`, `--offline`, `--allow-private-network`, `--timeout`,
+  byte/redirect/concurrency limits, `--tls-ca-file`, `--log-level`, `--help`).
+  Flags may appear before or after the query. Results go to stdout; errors,
+  partial warnings and diagnostics go to stderr. Exit codes: 0 success, 1
+  operation failure, 2 usage/invalid argument, 3 not implemented.
+- Public Go library: `featherbrowser.New(config)` (default keyless providers),
+  `NewWithSearchProviders(config, providers)` (nil = defaults, non-nil empty =
+  none), `Config` (exported section aliases and `Duration`), `LoadConfig`,
+  `Doctor`, `Search` plus search/provider types and stats (`SearchRequest`,
+  `SearchResult`, `SearchResponse`, `ProviderStatus`, `ProviderRequest`,
+  `ProviderResult`, `ProviderResponse`, `ProviderStats`, `SearchProvider`,
+  `ProviderError`, `NewProviderError`, `Client.SearchProviderStats`). Extract/
+  Browse/Crawl remain typed context-aware `NOT_IMPLEMENTED` skeletons.
 - Structured errors expose JSON fields `error` (stable code), `message` and
-  `retryable`. Current codes are `INVALID_ARGUMENT`, `INVALID_CONFIG`,
-  `CONFIG_READ_ERROR`, `UNKNOWN_COMMAND`, `NOT_IMPLEMENTED`, `CANCELED`,
-  `SERIALIZATION_ERROR` and `INTERNAL_ERROR`. CLI output goes to stdout; errors
-  and diagnostics go to stderr, as JSON when `--json` is requested.
+  `retryable`, and unwrap causes. Current codes include `INVALID_ARGUMENT`,
+  `INVALID_CONFIG`, `CONFIG_READ_ERROR`, `UNKNOWN_COMMAND`, `NOT_IMPLEMENTED`,
+  `CANCELED`, `TIMEOUT`, `NO_PROVIDER`, `SEARCH_FAILED`, `SERIALIZATION_ERROR`
+  and `INTERNAL_ERROR`; provider statuses expose codes such as `RATE_LIMITED`,
+  `HTTP_ERROR`, `TIMEOUT`, `CANCELED`, `PROVIDER_UNAVAILABLE`, `PROVIDER_ERROR`,
+  `INVALID_PROVIDER_RESPONSE` and `UNSUPPORTED_CATEGORY`.
 
-## Intentionally not implemented in Milestone 1
+## Intentionally not implemented yet
 
-Search providers, extraction/conversion, persistence/cache, browser engines,
-crawling, HTTP API, MCP, logging output pipeline, proxies, and all other
-capabilities in later milestones. Skeleton packages contain no speculative
-implementation.
+Extraction/conversion, general shared cache and storage (beyond the search-only
+response disk cache), browser engines, crawling, HTTP API, MCP, logging output
+pipeline, proxies, persistent cross-process adaptive statistics/cooldowns,
+image/video search providers, content-based deduplication, assessed
+search-quality benchmark corpus/regression gates, and all other later milestone
+capabilities. No unverified performance claims are made.

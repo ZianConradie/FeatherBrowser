@@ -9,6 +9,19 @@ import (
 	"github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser"
 )
 
+type smokeProvider struct{}
+
+func (smokeProvider) Name() string         { return "smoke" }
+func (smokeProvider) Categories() []string { return []string{"general"} }
+func (smokeProvider) Search(ctx context.Context, request featherbrowser.ProviderRequest) (featherbrowser.ProviderResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return featherbrowser.ProviderResponse{}, err
+	}
+	return featherbrowser.ProviderResponse{Results: []featherbrowser.ProviderResult{
+		{Title: "Fixture Result", URL: "https://example.com/fixture", Description: "fixture result"},
+	}}, nil
+}
+
 func TestFoundationFixturePrecedenceAndPublicClient(t *testing.T) {
 	fixture := filepath.Join("testdata", "config.toml")
 	env := func(key string) (string, bool) {
@@ -34,7 +47,7 @@ func TestFoundationFixturePrecedenceAndPublicClient(t *testing.T) {
 		t.Fatalf("security defaults must keep offline off and private networks blocked")
 	}
 
-	client, err := featherbrowser.New(cfg)
+	client, err := featherbrowser.NewWithSearchProviders(cfg, []featherbrowser.SearchProvider{smokeProvider{}})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -46,7 +59,11 @@ func TestFoundationFixturePrecedenceAndPublicClient(t *testing.T) {
 	if !report.FoundationReady {
 		t.Fatalf("foundation should be ready")
 	}
-	if _, err := client.Search(context.Background(), featherbrowser.SearchRequest{Query: "test"}); err == nil {
-		t.Fatalf("Search succeeded in Foundation milestone, want NOT_IMPLEMENTED")
+	response, err := client.Search(context.Background(), featherbrowser.SearchRequest{Query: "fixture query"})
+	if err != nil {
+		t.Fatalf("Search() error = %v", err)
+	}
+	if len(response.Results) != 1 || response.Results[0].Title != "Fixture Result" || response.CacheStatus != "miss" {
+		t.Fatalf("Search() response = %+v", response)
 	}
 }

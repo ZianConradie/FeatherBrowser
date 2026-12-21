@@ -556,6 +556,150 @@ func TestConcurrencyLimit(t *testing.T) {
 	}
 }
 
+func TestBoundedRetriesAndRetryAfter(t *testing.T) {
+	var attempts atomic.Int32
+	started := make(chan struct{}, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := attempts.Add(1)
+		switch r.URL.Path {
+		case "/retry-503":
+			if n == 1 {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = w.Write([]byte("ok"))
+		case "/retry-429-zero":
+			if n == 1 {
+				w.Header().Set("Retry-After", "0")
+				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
+			_, _ = w.Write([]byte("ok"))
+		case "/always-503":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		case "/huge-retry-after":
+			w.Header().Set("Retry-After", "120")
+			w.WriteHeader(http.StatusTooManyRequests)
+		case "/wait-cancel":
+			w.Header().Set("Retry-After", "1")
+			w.WriteHeader(http.StatusTooManyRequests)
+			select {
+			case started <- struct{}{}:
+			default:
+			}
+		case "/read-only-post":
+			if n == 1 {
+				w.Header().Set("Retry-After", "0")
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = w.Write([]byte("ok"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+
+	client := newTestClient(t, testConfig())
+	response, err := client.Get(context.Background(), server.URL+"/retry-503")
+	if err != nil || response.StatusCode != http.StatusOK || attempts.Load() != 2 {
+		t.Fatalf("GET 503 retry = (%+v, %v), attempts=%d, want 200 after 2", response, err, attempts.Load())
+	}
+
+	attempts.Store(0)
+	response, err = client.Get(context.Background(), server.URL+"/retry-429-zero")
+	if err != nil || response.StatusCode != http.StatusOK || attempts.Load() != 2 {
+		t.Fatalf("GET 429 Retry-After 0 = (%+v, %v), attempts=%d, want 200 after 2", response, err, attempts.Load())
+	}
+
+	attempts.Store(0)
+	response, err = client.Get(context.Background(), server.URL+"/always-503")
+	if err != nil || response.StatusCode != http.StatusServiceUnavailable || attempts.Load() != maxNetworkAttempts {
+		t.Fatalf("GET persistent 503 = (%+v, %v), attempts=%d, want max %d", response, err, attempts.Load(), maxNetworkAttempts)
+	}
+
+	attempts.Store(0)
+	begin := time.Now()
+	// Use a separate client so the intentionally huge Retry-After does not put
+	// the shared test host into a long-lived cooldown for later cases.
+	hugeClient := newTestClient(t, testConfig())
+	response, err = hugeClient.Get(context.Background(), server.URL+"/huge-retry-after")
+	if err != nil || response.StatusCode != http.StatusTooManyRequests || attempts.Load() != 1 {
+		t.Fatalf("GET huge Retry-After = (%+v, %v), attempts=%d, want immediate single 429", response, err, attempts.Load())
+	}
+	if elapsed := time.Since(begin); elapsed > time.Second {
+		t.Fatalf("huge Retry-After blocked for %v", elapsed)
+	}
+	if _, err := hugeClient.Get(context.Background(), server.URL+"/retry-503"); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("post-cooldown request error = %v, want ErrRateLimited", err)
+	}
+
+	attempts.Store(0)
+	request := Request{Method: http.MethodPost, URL: server.URL + "/always-503", Body: []byte("state")}
+	response, err = client.Do(context.Background(), request)
+	if err != nil || response.StatusCode != http.StatusServiceUnavailable || attempts.Load() != 1 {
+		t.Fatalf("state-changing POST retried: (%+v, %v), attempts=%d", response, err, attempts.Load())
+	}
+
+	attempts.Store(0)
+	request = Request{Method: http.MethodPost, URL: server.URL + "/read-only-post", Body: []byte("search"), ReadOnly: true}
+	response, err = client.Do(context.Background(), request)
+	if err != nil || response.StatusCode != http.StatusOK || attempts.Load() != 2 {
+		t.Fatalf("read-only POST retry = (%+v, %v), attempts=%d, want 200 after 2", response, err, attempts.Load())
+	}
+
+	attempts.Store(0)
+	response, err = client.Get(context.Background(), server.URL+"/not-found")
+	if err != nil || response.StatusCode != http.StatusNotFound || attempts.Load() != 1 {
+		t.Fatalf("404 retry = (%+v, %v), attempts=%d, want single 404", response, err, attempts.Load())
+	}
+
+	castCtx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.Get(castCtx, server.URL+"/wait-cancel")
+		done <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("server did not receive Retry-After request")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancellation during Retry-After wait = %v, want context.Canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("request did not stop during Retry-After wait")
+	}
+}
+
+func TestParseRetryAfter(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		value string
+		want  time.Duration
+		ok    bool
+	}{
+		{"", 0, false},
+		{"-1", 0, false},
+		{"bogus", 0, false},
+		{"0", 0, true},
+		{"3", 3 * time.Second, true},
+		{now.Add(2 * time.Second).Format(http.TimeFormat), 2 * time.Second, true},
+		{now.Add(-time.Minute).Format(http.TimeFormat), 0, true},
+		{"9999999999999999999", maxRetryAfterWait + time.Second, true},
+	}
+	for _, tc := range cases {
+		got, ok := parseRetryAfter(tc.value, now)
+		if ok != tc.ok || got != tc.want {
+			t.Errorf("parseRetryAfter(%q) = (%v, %v), want (%v, %v)", tc.value, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
 func TestMalformedRequests(t *testing.T) {
 	client := newTestClient(t, testConfig())
 	if _, err := client.Get(context.Background(), "ftp://example.com/file"); !errors.Is(err, security.ErrInvalidURL) {

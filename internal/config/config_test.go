@@ -24,6 +24,79 @@ func TestDefaultConfigIsValid(t *testing.T) {
 	if cfg.Security.Offline {
 		t.Fatalf("offline mode must be disabled by default")
 	}
+	if cfg.Search.Mode != SearchModeAuto || cfg.Search.Category != CategoryGeneral {
+		t.Fatalf("default search mode/category = %q/%q, want auto/general", cfg.Search.Mode, cfg.Search.Category)
+	}
+}
+
+func TestSearchModeAndCategoryConfiguration(t *testing.T) {
+	cfg, err := ParseTOML([]byte("[search]\nmode = \"all\"\ncategory = \"code\"\nmax_results = 100\ndepth = \"quick\"\n"))
+	if err != nil {
+		t.Fatalf("ParseTOML() error = %v", err)
+	}
+	if cfg.Search.Mode != SearchModeAll || cfg.Search.Category != CategoryCode || cfg.Search.MaxResults != MaxSearchResults || cfg.Search.Depth != DepthQuick {
+		t.Fatalf("search config = %+v", cfg.Search)
+	}
+
+	mode := "selected"
+	category := "documentation"
+	maxResults := 25
+	cfg, err = Load(LoadOptions{
+		Getenv: func(key string) (string, bool) {
+			switch key {
+			case "FEATHERBROWSER_SEARCH_MODE":
+				return " all ", true
+			case "FEATHERBROWSER_SEARCH_CATEGORY":
+				return " news ", true
+			case "FEATHERBROWSER_SEARCH_MAX_RESULTS":
+				return "42", true
+			}
+			return "", false
+		},
+		Overrides: Overrides{
+			SearchMode:       &mode,
+			SearchCategory:   &category,
+			SearchMaxResults: &maxResults,
+		},
+	})
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.Search.Mode != "selected" || cfg.Search.Category != "documentation" || cfg.Search.MaxResults != 25 {
+		t.Fatalf("override search config = %+v", cfg.Search)
+	}
+
+	cfg, err = Load(LoadOptions{Getenv: func(key string) (string, bool) {
+		switch key {
+		case "FEATHERBROWSER_SEARCH_MODE":
+			return " all ", true
+		case "FEATHERBROWSER_SEARCH_CATEGORY":
+			return " news ", true
+		case "FEATHERBROWSER_SEARCH_MAX_RESULTS":
+			return "42", true
+		}
+		return "", false
+	}})
+	if err != nil {
+		t.Fatalf("Load(env) error = %v", err)
+	}
+	if cfg.Search.Mode != "all" || cfg.Search.Category != "news" || cfg.Search.MaxResults != 42 {
+		t.Fatalf("environment search config = %+v", cfg.Search)
+	}
+}
+
+func TestSearchConfigurationValidation(t *testing.T) {
+	tests := []string{
+		"[search]\nmode = \"bogus\"\n",
+		"[search]\ncategory = \"bogus\"\n",
+		"[search]\nmax_results = 0\n",
+		"[search]\nmax_results = 101\n",
+	}
+	for _, data := range tests {
+		if _, err := ParseTOML([]byte(data)); !errors.Is(err, ErrInvalidConfig) {
+			t.Fatalf("ParseTOML(%q) error = %v, want ErrInvalidConfig", data, err)
+		}
+	}
 }
 
 func TestLoadPrecedence(t *testing.T) {
@@ -194,6 +267,9 @@ func TestMalformedConfiguration(t *testing.T) {
 		{name: "zero timeout", data: "[network]\ntimeout = \"0s\"\n", want: ErrInvalidConfig},
 		{name: "negative limit", data: "[network]\nmax_response_bytes = -1\n", want: ErrInvalidConfig},
 		{name: "invalid depth", data: "[search]\ndepth = \"infinite\"\n", want: ErrInvalidConfig},
+		{name: "invalid mode", data: "[search]\nmode = \"magic\"\n", want: ErrInvalidConfig},
+		{name: "invalid category", data: "[search]\ncategory = \"spaceships\"\n", want: ErrInvalidConfig},
+		{name: "too many results", data: "[search]\nmax_results = 101\n", want: ErrInvalidConfig},
 		{name: "invalid format", data: "[extract]\nformat = \"docx\"\n", want: ErrInvalidConfig},
 		{name: "zero max chars", data: "[extract]\nmax_chars = 0\n", want: ErrInvalidConfig},
 		{name: "zero cache ttl", data: "[cache]\nttl = \"0s\"\n", want: ErrInvalidConfig},
@@ -382,6 +458,8 @@ func TestEnvironmentParseErrors(t *testing.T) {
 		"FEATHERBROWSER_SECURITY_OFFLINE",
 		"FEATHERBROWSER_SECURITY_ALLOW_PRIVATE_NETWORK",
 		"FEATHERBROWSER_SEARCH_MAX_RESULTS",
+		"FEATHERBROWSER_SEARCH_MODE",
+		"FEATHERBROWSER_SEARCH_CATEGORY",
 		"FEATHERBROWSER_EXTRACT_MAX_CHARS",
 		"FEATHERBROWSER_CACHE_ENABLED",
 		"FEATHERBROWSER_CACHE_TTL",

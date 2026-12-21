@@ -28,6 +28,26 @@ const (
 	DepthStandard = "standard"
 	DepthDeep     = "deep"
 
+	// Supported search provider selection modes.
+	SearchModeAuto     = "auto"
+	SearchModeSelected = "selected"
+	SearchModeAll      = "all"
+
+	// MaxSearchResults bounds search output size and provider request size.
+	MaxSearchResults = 100
+
+	// Supported search categories and accepted synonyms for documentation and
+	// code/repository search.
+	CategoryGeneral       = "general"
+	CategoryNews          = "news"
+	CategoryCode          = "code"
+	CategoryRepositories  = "repositories"
+	CategoryDocs          = "docs"
+	CategoryDocumentation = "documentation"
+	CategoryAcademic      = "academic"
+	CategoryImages        = "images"
+	CategoryVideo         = "video"
+
 	// Supported extraction output formats.
 	FormatMarkdown = "markdown"
 	FormatPlain    = "plain"
@@ -95,11 +115,12 @@ type Config struct {
 	Logging  LoggingConfig  `toml:"logging" json:"logging"`
 }
 
-// SearchConfig contains search settings. The search capability itself arrives
-// in Milestone 2; these settings are part of the shared configuration model.
+// SearchConfig contains search settings.
 type SearchConfig struct {
 	Depth      string `toml:"depth" json:"depth"`
 	MaxResults int    `toml:"max_results" json:"max_results"`
+	Mode       string `toml:"mode" json:"mode"`
+	Category   string `toml:"category" json:"category"`
 }
 
 // ExtractConfig contains extraction settings. Extraction arrives in Milestone 3.
@@ -109,10 +130,13 @@ type ExtractConfig struct {
 }
 
 // CacheConfig contains local cache settings. Default TTL 24h is an approved
-// requirement; other values remain provisional defaults.
+// requirement; other values remain provisional defaults. Dir empty keeps the
+// Go library's search cache in memory only; when set, search responses use a
+// bounded search-only disk cache in that directory.
 type CacheConfig struct {
 	Enabled bool     `toml:"enabled" json:"enabled"`
 	TTL     Duration `toml:"ttl" json:"ttl"`
+	Dir     string   `toml:"dir" json:"dir"`
 }
 
 // BrowserConfig contains browser settings. Browser engines arrive in Milestone 5.
@@ -153,6 +177,8 @@ func Default() Config {
 		Search: SearchConfig{
 			Depth:      DepthStandard,
 			MaxResults: 10,
+			Mode:       SearchModeAuto,
+			Category:   CategoryGeneral,
 		},
 		Extract: ExtractConfig{
 			Format:   FormatMarkdown,
@@ -192,8 +218,14 @@ func (c Config) Validate() error {
 	default:
 		return invalidf("search.depth must be one of %q, %q or %q", DepthQuick, DepthStandard, DepthDeep)
 	}
-	if c.Search.MaxResults <= 0 {
-		return invalidf("search.max_results must be greater than zero")
+	if c.Search.MaxResults <= 0 || c.Search.MaxResults > MaxSearchResults {
+		return invalidf("search.max_results must be between 1 and %d", MaxSearchResults)
+	}
+	if c.Search.Mode != "" && !IsValidSearchMode(c.Search.Mode) {
+		return invalidf("search.mode must be one of %q, %q or %q", SearchModeAuto, SearchModeSelected, SearchModeAll)
+	}
+	if c.Search.Category != "" && !IsValidSearchCategory(c.Search.Category) {
+		return invalidf("search.category is not a supported category: %q", c.Search.Category)
 	}
 
 	switch c.Extract.Format {
@@ -207,6 +239,9 @@ func (c Config) Validate() error {
 
 	if c.Cache.TTL.Duration() <= 0 {
 		return invalidf("cache.ttl must be greater than zero")
+	}
+	if strings.ContainsRune(c.Cache.Dir, 0) || (c.Cache.Dir != "" && strings.TrimSpace(c.Cache.Dir) == "") {
+		return invalidf("cache.dir must be a non-empty path or empty for in-memory only")
 	}
 
 	if strings.TrimSpace(c.Browser.Engine) == "" {
@@ -237,6 +272,30 @@ func (c Config) Validate() error {
 	}
 
 	return nil
+}
+
+// IsValidSearchMode reports whether mode is a supported provider selection
+// mode.
+func IsValidSearchMode(mode string) bool {
+	switch mode {
+	case SearchModeAuto, SearchModeSelected, SearchModeAll:
+		return true
+	default:
+		return false
+	}
+}
+
+// IsValidSearchCategory reports whether category is a supported search
+// category.
+func IsValidSearchCategory(category string) bool {
+	switch category {
+	case CategoryGeneral, CategoryNews, CategoryCode, CategoryRepositories,
+		CategoryDocs, CategoryDocumentation, CategoryAcademic, CategoryImages,
+		CategoryVideo:
+		return true
+	default:
+		return false
+	}
 }
 
 func invalidf(format string, args ...any) error {

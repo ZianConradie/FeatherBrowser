@@ -37,3 +37,19 @@ verbatim to `licenses/BurntSushi-toml-COPYING.txt`.
   tool version (`govulncheck@v1.11.0`) in `.github/workflows/ci.yml` and runs it
   with patched Go 1.27.5 (satisfying the tool's Go 1.26+ requirement); the test
   matrix stays on go.mod's Go 1.24.0 baseline.
+
+## Milestone 2 — Search
+
+Milestone 2 adds no third-party dependencies. The six initial search providers
+(Wikipedia/Wikinews MediaWiki Action API, GitHub repository search REST API,
+Stack Exchange API 2.3, FreeSerp Global keyless GET API and Tavily Search
+documented keyless `POST` mode) are HTTP/JSON public endpoints accessed with
+Go's standard library through the existing shared bounded network client; no
+SDKs, API keys or paid services are added. Persistent search caching, bounded
+retries, Retry-After handling and per-domain cooldown state are also implemented
+with the standard library only. Provider terms/quota/attribution research is
+recorded in `docs/milestone2-report.md`. `go.mod` and `go.sum` remain unchanged
+(`go list -m all` still shows only `github.com/BurntSushi/toml v1.6.0`). `go mod
+verify` reported all modules verified, and `go run
+golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` with Go 1.27.5 again reported
+**No vulnerabilities found.**

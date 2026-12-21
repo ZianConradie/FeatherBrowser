@@ -11,6 +11,28 @@ import (
 	"github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser"
 )
 
+type publicMockProvider struct {
+	name    string
+	results []featherbrowser.ProviderResult
+	err     error
+	last    featherbrowser.ProviderRequest
+}
+
+func (p *publicMockProvider) Name() string { return p.name }
+func (p *publicMockProvider) Categories() []string {
+	return []string{"general", "docs", "code", "news", "academic", "documentation", "repositories"}
+}
+func (p *publicMockProvider) Search(ctx context.Context, request featherbrowser.ProviderRequest) (featherbrowser.ProviderResponse, error) {
+	if err := ctx.Err(); err != nil {
+		return featherbrowser.ProviderResponse{}, err
+	}
+	p.last = request
+	if p.err != nil {
+		return featherbrowser.ProviderResponse{}, p.err
+	}
+	return featherbrowser.ProviderResponse{Results: p.results}, nil
+}
+
 func TestNewAndDefaultConfig(t *testing.T) {
 	cfg := featherbrowser.DefaultConfig()
 	client, err := featherbrowser.New(cfg)
@@ -43,16 +65,28 @@ func TestNewRejectsInvalidConfigAndTLSFile(t *testing.T) {
 }
 
 func TestCapabilitySkeletonsAndContext(t *testing.T) {
-	client, err := featherbrowser.New(featherbrowser.DefaultConfig())
+	mock := &publicMockProvider{name: "mock", results: []featherbrowser.ProviderResult{{Title: "T", URL: "https://example.com/", Description: "D"}}}
+	client, err := featherbrowser.NewWithSearchProviders(featherbrowser.DefaultConfig(), []featherbrowser.SearchProvider{mock})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer client.Close()
 	ctx := context.Background()
 
-	if _, err := client.Search(ctx, featherbrowser.SearchRequest{Query: "test"}); !errors.Is(err, featherbrowser.ErrNotImplemented) {
-		t.Fatalf("Search error = %v, want ErrNotImplemented", err)
+	response, err := client.Search(ctx, featherbrowser.SearchRequest{Query: "test"})
+	if err != nil {
+		t.Fatalf("Search error = %v", err)
 	}
+	if len(response.Results) != 1 || response.Results[0].URL != "https://example.com/" {
+		t.Fatalf("Search response = %+v", response)
+	}
+	if mock.last.Query != "test" {
+		t.Fatalf("provider query = %q, want test", mock.last.Query)
+	}
+	if len(client.SearchProviderStats()) != 1 || client.SearchProviderStats()[0].Requests != 1 {
+		t.Fatalf("provider stats = %+v", client.SearchProviderStats())
+	}
+
 	if _, err := client.Extract(ctx, featherbrowser.ExtractRequest{URL: "https://example.com"}); !errors.Is(err, featherbrowser.ErrNotImplemented) {
 		t.Fatalf("Extract error = %v, want ErrNotImplemented", err)
 	}
@@ -64,7 +98,7 @@ func TestCapabilitySkeletonsAndContext(t *testing.T) {
 	}
 
 	var apiErr *featherbrowser.Error
-	_, err = client.Search(ctx, featherbrowser.SearchRequest{Query: "test"})
+	_, err = client.Extract(ctx, featherbrowser.ExtractRequest{URL: "https://example.com"})
 	if !errors.As(err, &apiErr) || apiErr.Code != "NOT_IMPLEMENTED" || apiErr.Retryable {
 		t.Fatalf("structured not-implemented error = %#v", apiErr)
 	}
@@ -78,6 +112,37 @@ func TestCapabilitySkeletonsAndContext(t *testing.T) {
 	_, err = client.Search(nil, featherbrowser.SearchRequest{Query: "test"})
 	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_ARGUMENT" {
 		t.Fatalf("nil context error = %#v, want INVALID_ARGUMENT", err)
+	}
+}
+
+func TestSearchErrorsAreStable(t *testing.T) {
+	cfg := featherbrowser.DefaultConfig()
+	client, err := featherbrowser.NewWithSearchProviders(cfg, []featherbrowser.SearchProvider{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	var apiErr *featherbrowser.Error
+	_, err = client.Search(context.Background(), featherbrowser.SearchRequest{Query: "test"})
+	if !errors.As(err, &apiErr) || apiErr.Code != "NO_PROVIDER" {
+		t.Fatalf("no provider error = %#v", err)
+	}
+	_, err = client.Search(context.Background(), featherbrowser.SearchRequest{Query: ""})
+	if !errors.As(err, &apiErr) || apiErr.Code != "INVALID_ARGUMENT" {
+		t.Fatalf("empty query error = %#v", err)
+	}
+
+	failing := &publicMockProvider{name: "failing", err: featherbrowser.NewError("HTTP_ERROR", "provider returned HTTP 503", true, nil)}
+	client2, err := featherbrowser.NewWithSearchProviders(cfg, []featherbrowser.SearchProvider{failing})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client2.Close()
+	_, err = client2.Search(context.Background(), featherbrowser.SearchRequest{Query: "test"})
+	apiErr = nil
+	if !errors.As(err, &apiErr) || apiErr.Code != "SEARCH_FAILED" || !apiErr.Retryable {
+		t.Fatalf("all failed error = %#v", err)
 	}
 }
 
@@ -97,11 +162,18 @@ func TestDoctorReport(t *testing.T) {
 	if len(report.Checks) == 0 {
 		t.Fatalf("doctor report has no checks")
 	}
+	foundSearch := false
 	foundNotImplemented := false
 	for _, check := range report.Checks {
+		if check.Name == "search providers" && check.Status == "available" {
+			foundSearch = true
+		}
 		if check.Status == "not_implemented" {
 			foundNotImplemented = true
 		}
+	}
+	if !foundSearch {
+		t.Fatalf("doctor report should report search providers available: %+v", report.Checks)
 	}
 	if !foundNotImplemented {
 		t.Fatalf("doctor report should identify later-milestone capabilities as not_implemented")
