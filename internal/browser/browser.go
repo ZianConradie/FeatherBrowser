@@ -437,14 +437,30 @@ func (s *Session) Download(ctx context.Context, raw, dir, name string, authorize
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\:\x00") || len(name) > 128 {
 		return ErrAction
 	}
-	r, err := s.net.Get(ctx, raw)
+	data, err := s.DownloadBytes(ctx, raw, authorized)
 	if err != nil {
 		return err
 	}
-	if r.StatusCode < 200 || r.StatusCode >= 300 {
-		return fmt.Errorf("download HTTP status %d", r.StatusCode)
+	return writeDownload(ctx, dir, name, data)
+}
+
+// DownloadBytes retrieves an explicitly authorized download through the
+// shared bounded network client without writing it to disk.
+func (s *Session) DownloadBytes(ctx context.Context, raw string, authorized bool) ([]byte, error) {
+	if !authorized {
+		return nil, ErrAction
 	}
-	return writeDownload(ctx, dir, name, r.Body)
+	if s.offline {
+		return nil, security.ErrOffline
+	}
+	r, err := s.net.Get(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	if r.StatusCode < 200 || r.StatusCode >= 300 {
+		return nil, fmt.Errorf("download HTTP status %d", r.StatusCode)
+	}
+	return r.Body, nil
 }
 
 func staticSnapshot(raw string, body []byte) (Snapshot, map[string]string) {

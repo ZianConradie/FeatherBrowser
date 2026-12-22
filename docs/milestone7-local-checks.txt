@@ -1,0 +1,120 @@
+date_utc=2026-12-21T21:48:09Z
+platform=Linux x86_64
+go version go1.27.5-X:nodwarf5 linux/amd64
+base=9335e15210efa9e97d7d03ed8edc277b22d9e421
+gofmt unformatted files: 0
+=== go mod verify ===
+all modules verified
+EXIT 0
+=== go vet ./... ===
+EXIT 0
+=== go build ./... ===
+EXIT 0
+=== go test -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	1.051s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.050s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.025s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.457s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.845s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.349s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.827s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.174s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	1.012s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.832s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	2.770s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.492s
+EXIT 0
+=== go test -race -count=1 ./... ===
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	9.195s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	1.232s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	1.179s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	1.680s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	5.439s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	3.039s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	6.317s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	1.983s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	6.538s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	7.526s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	5.726s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	5.279s
+EXIT 0
+=== go test ./pkg/featherbrowser/interfaces -run ^$ -fuzz ^FuzzDecodeObject$ -fuzztime=5s -parallel=2 ===
+fuzz: elapsed: 0s, gathering baseline coverage: 0/103 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 103/103 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 4378 (1459/sec), new interesting: 4 (total: 107)
+fuzz: elapsed: 5s, execs: 10626 (2997/sec), new interesting: 9 (total: 112)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	5.112s
+EXIT 0
+=== go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... ===
+No vulnerabilities found.
+EXIT 0
+=== cross windows/amd64 CGO_ENABLED=0 ===
+build EXIT 0
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	0.003s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.005s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.002s
+test compile EXIT 0
+=== cross windows/arm64 CGO_ENABLED=0 ===
+build EXIT 0
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.004s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.005s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.007s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.004s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	0.002s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.004s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.003s
+test compile EXIT 0
+=== cross darwin/amd64 CGO_ENABLED=0 ===
+build EXIT 0
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.004s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.005s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.007s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	0.002s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.001s
+test compile EXIT 0
+=== cross darwin/arm64 CGO_ENABLED=0 ===
+build EXIT 0
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.004s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.004s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	0.003s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.003s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	0.002s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.002s
+test compile EXIT 0
+=== git diff --check ===
+EXIT 0
+DONE

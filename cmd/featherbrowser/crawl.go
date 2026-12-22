@@ -25,7 +25,7 @@ Options: --scope domain|subtree|unrestricted --order bfs|dfs|relevance
   --max-requests N --max-bytes N --max-output-chars N
   --max-duration DURATION --request-timeout DURATION --delay DURATION
   --retries N --engine http|chromium --executable PATH
-  --no-sitemaps --private
+  --no-sitemaps --private --progress
 Common options include --json, --offline and --allow-private-network.
 Session accepts JSON lines with op start, status, pause, resume, cancel,
 wait or close. Start takes a request object and returns a session-local id.`
@@ -65,9 +65,11 @@ func runCrawlCommand(args []string, stdout, stderr io.Writer, lookupEnv func(str
 		args = args[1:]
 	}
 	flags := &commonFlags{}
+	var progress bool
 	fs := flag.NewFlagSet("crawl", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	registerCommonFlags(fs, flags)
+	fs.BoolVar(&progress, "progress", false, "write crawl progress to stderr")
 	var r featherbrowser.CrawlRequest
 	var searchQuery string
 	var depth int
@@ -143,7 +145,43 @@ func runCrawlCommand(args []string, stdout, stderr io.Writer, lookupEnv func(str
 	if session {
 		return crawlSession(ctx, client, stdout, stderr)
 	}
-	result, err := client.Crawl(ctx, r)
+	var result featherbrowser.CrawlResponse
+	if progress {
+		if session {
+			writeError(stderr, flags.json, featherbrowser.NewError("INVALID_ARGUMENT", "--progress is for one-shot crawls", false, nil))
+			return exitUsage
+		}
+		var job *featherbrowser.CrawlJob
+		job, err = client.StartCrawl(ctx, r)
+		if err == nil {
+			defer job.Cancel()
+			ticker := time.NewTicker(time.Second)
+			defer ticker.Stop()
+		loop:
+			for {
+				select {
+				case <-job.Done():
+					result, err = job.Wait(context.Background())
+					break loop
+				case <-ctx.Done():
+					job.Cancel()
+					result, err = job.Wait(context.Background())
+					break loop
+				case <-ticker.C:
+					snap := job.Snapshot()
+					_ = json.NewEncoder(stderr).Encode(map[string]any{"progress": map[string]any{"state": snap.State, "attempted": snap.Attempted, "requests": snap.Requests, "bytes": snap.Bytes, "pending": snap.Pending, "in_flight": snap.InFlight}})
+				}
+			}
+			if err == nil && result.State == "canceled" {
+				err = featherbrowser.NewError("CANCELED", "crawl canceled", false, context.Canceled)
+			}
+			if err == nil && result.State == "limited" && result.Reason == "duration_limit" {
+				err = featherbrowser.NewError("TIMEOUT", "crawl duration exceeded", true, context.DeadlineExceeded)
+			}
+		}
+	} else {
+		result, err = client.Crawl(ctx, r)
+	}
 	if flags.json && result.State != "" {
 		_ = json.NewEncoder(stdout).Encode(result)
 	} else if !flags.json {

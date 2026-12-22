@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -27,12 +29,6 @@ const (
 	exitUsage          = 2
 	exitNotImplemented = 3
 )
-
-var stubCommands = map[string]bool{
-
-	"serve": true,
-	"mcp":   true,
-}
 
 // searchClientFactory is replaced in tests to inject deterministic providers.
 var searchClientFactory = func(cfg config.Config) (*featherbrowser.Client, error) {
@@ -54,6 +50,32 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string, bool)) int {
+	return runWithInput(args, os.Stdin, stdout, stderr, lookupEnv)
+}
+
+func runWithInput(args []string, input io.Reader, stdout, stderr io.Writer, lookupEnv func(string) (string, bool)) int {
+	// Help is also available as JSON without mixing diagnostics into stdout.
+	if len(args) > 1 && jsonRequested(args[1:]) {
+		for _, arg := range args[1:] {
+			if arg == "--" {
+				break
+			}
+			if arg == "--help" || arg == "-h" {
+				clean := make([]string, 0, len(args))
+				for _, a := range args {
+					if a != "--json" && a != "-json" && a != "--json=true" {
+						clean = append(clean, a)
+					}
+				}
+				var help bytes.Buffer
+				code := runWithInput(clean, input, &help, stderr, lookupEnv)
+				if code == 0 {
+					_ = json.NewEncoder(stdout).Encode(map[string]string{"command": args[0], "help": help.String()})
+				}
+				return code
+			}
+		}
+	}
 	if len(args) == 0 {
 		writeHelp(stdout)
 		return exitOK
@@ -61,11 +83,34 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 	command := args[0]
 	switch command {
 	case "-h", "--help", "help":
-		writeHelp(stdout)
+		if command == "help" && len(args) > 1 && args[1] != "--json" {
+			next := []string{args[1], "--help"}
+			if jsonRequested(args[1:]) {
+				next = append(next, "--json")
+			}
+			return runWithInput(next, input, stdout, stderr, lookupEnv)
+		}
+		if jsonRequested(args[1:]) {
+			var buf bytes.Buffer
+			writeHelp(&buf)
+			_ = json.NewEncoder(stdout).Encode(map[string]string{"command": "help", "help": buf.String()})
+		} else {
+			writeHelp(stdout)
+		}
 		return exitOK
 	case "version":
+		if len(args) > 1 && (args[1] == "--help" || args[1] == "-h") {
+			fmt.Fprintln(stdout, "Usage: featherbrowser version [--json]")
+			return exitOK
+		}
+		if jsonRequested(args[1:]) {
+			_ = json.NewEncoder(stdout).Encode(map[string]string{"version": version})
+			return exitOK
+		}
 		fmt.Fprintf(stdout, "featherbrowser %s\n", version)
 		return exitOK
+	case "serve", "mcp", "batch":
+		return runInterfaceCommand(command, args[1:], input, stdout, stderr, lookupEnv)
 	case "search":
 		return runSearchCommand(args[1:], stdout, stderr, lookupEnv)
 	case "cache":
@@ -83,7 +128,12 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 			return exitUsage
 		}
 		if flags.help {
-			writeHelp(stdout)
+			fmt.Fprintf(stdout, "Usage: featherbrowser %s [--json] [common options]\n", command)
+			if command == "config" {
+				fmt.Fprintln(stdout, "Show effective configuration and precedence.")
+			} else {
+				fmt.Fprintln(stdout, "Report local capabilities and configuration readiness.")
+			}
 			return exitOK
 		}
 		cfg, err := loadConfig(flags, lookupEnv)
@@ -100,32 +150,6 @@ func run(args []string, stdout, stderr io.Writer, lookupEnv func(string) (string
 		}
 		return runDoctor(stdout, stderr, flags, cfg)
 	default:
-		if stubCommands[command] {
-			flags, parseErr := parseCommonFlags(command, args[1:], true)
-			if parseErr != nil {
-				writeError(stderr, jsonRequested(args[1:]), classifyError(parseErr))
-				return exitUsage
-			}
-			if flags.help {
-				writeHelp(stdout)
-				return exitOK
-			}
-			if _, err := loadConfig(flags, lookupEnv); err != nil {
-				ferr := classifyError(err)
-				writeError(stderr, flags.json, ferr)
-				if ferr.Code == "INVALID_ARGUMENT" {
-					return exitUsage
-				}
-				return exitFailure
-			}
-			writeError(stderr, flags.json, featherbrowser.NewError(
-				"NOT_IMPLEMENTED",
-				"the "+command+" capability is not implemented yet (planned for a later milestone)",
-				false,
-				featherbrowser.ErrNotImplemented,
-			))
-			return exitNotImplemented
-		}
 		writeError(stderr, false, featherbrowser.NewError(
 			"UNKNOWN_COMMAND",
 			fmt.Sprintf("unknown command %q", command),
@@ -154,8 +178,9 @@ Commands:
   config    Show effective configuration (default TOML; use --json for JSON)
   doctor    Diagnose foundation readiness and optional dependencies
   version   Show version
-  serve, mcp
-            Interface skeletons; not implemented yet
+  serve     Run the local HTTP API
+  mcp       Run the MCP stdio server
+  batch     Execute a bounded JSON batch from stdin
 
 Common options:
   --config PATH                    Configuration file (TOML)
@@ -455,7 +480,9 @@ func runExtractCommand(args []string, stdout, stderr io.Writer, lookupEnv func(s
 	if len(flags.sections) > 0 {
 		request.Sections = append([]string(nil), flags.sections...)
 	}
-	response, err := client.Extract(context.Background(), request)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	response, err := client.Extract(ctx, request)
 	if err != nil {
 		ferr := classifyError(err)
 		writeError(stderr, flags.json, ferr)
@@ -705,7 +732,9 @@ func runSearchCommand(args []string, stdout, stderr io.Writer, lookupEnv func(st
 		return exitFailure
 	}
 	defer client.Close()
-	response, err := client.Search(context.Background(), request)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	response, err := client.Search(ctx, request)
 	if err != nil {
 		ferr := classifyError(err)
 		writeError(stderr, flags.json, ferr)

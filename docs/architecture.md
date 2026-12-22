@@ -2,7 +2,7 @@
 
 Milestones 1–6 provide the shared foundation, search, extraction, local
 storage, browsing and crawling. See [Milestone 4 evidence](milestone4-report.md) and
-[Milestone 3 limitations](milestone3-report.md). HTTP and MCP remain future capabilities.
+[Milestone 3 limitations](milestone3-report.md). HTTP and MCP adapters share the public client.
 
 ## Module layout
 
@@ -270,8 +270,7 @@ extraction, and PDF parser resource isolation is not guaranteed.
 ## Interfaces
 
 - CLI: `featherbrowser search`, `extract`, `cache`, `config`, `doctor`, `version` are
-  functional, including browse, session and crawl. Serve and MCP remain
-  explicit `NOT_IMPLEMENTED` stubs.
+  functional, including browse, session, crawl, serve, MCP and batch.
   Search flags: `--mode`, `--providers`, `--category`, `--depth`,
   `--max-results`, `--force-refresh`, `--attribution`, `--json` plus common
   flags (`--config`, `--offline`, `--allow-private-network`, `--timeout`,
@@ -351,7 +350,7 @@ and its SQLite sidecars aside.
 
 ## Intentionally not implemented yet
 
-HTTP API, MCP, proxy support, persistent adaptive
+Proxy support, persistent adaptive
 statistics, image/video search providers, OCR and legacy binary Office
 formats remain future work. PDF parsing retains the resource-exhaustion
 limitation documented in [Milestone 3](milestone3-report.md).
@@ -393,3 +392,16 @@ bodies are deduplicated after retrieval. Extraction and indexing use the
 existing pipeline and storage generation checks. Private and noindex responses
 are not indexed. Jobs are held in memory and pause/resume within the process.
 See [crawl usage](crawl-usage.md) for limits and interface examples.
+
+
+## Interface adapters
+
+The public client owns capability execution. The CLI calls its typed methods;
+`pkg/featherbrowser/interfaces` decodes bounded JSON and calls the same
+methods for HTTP and MCP. HTTP uses loopback checks, optional bearer
+authentication and TLS for non-loopback CLI listeners. Its bounded session
+and crawl registries are process-local and close with the handler. Remote
+callers cannot choose executable or profile paths. MCP uses newline-delimited
+JSON-RPC over stdio, with per-call cancellation and bounded concurrency and
+invocation rate. The Go batch helper preserves input order and reports
+per-item errors with optional serialized progress. See [interfaces](interfaces.md).

@@ -1,7 +1,7 @@
 // Package featherbrowser is FeatherBrowser's public Go library. It provides a
 // typed, context-aware client that wraps the same core used by the CLI and
-// future interfaces. Search and extraction are implemented; later capabilities
-// return a structured NOT_IMPLEMENTED error until their milestones begin.
+// HTTP and MCP adapters. Search, extraction, browsing and crawling share
+// networking, configuration and storage foundations.
 package featherbrowser
 
 import (
@@ -342,7 +342,7 @@ func (c *Client) Close() error {
 	return errors.Join(errs...)
 }
 
-// Doctor reports foundation readiness and not-yet-implemented capabilities.
+// Doctor reports foundation readiness and available capabilities.
 func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 	if ctx == nil {
 		return DoctorReport{}, NewError("INVALID_ARGUMENT", "context must not be nil", false, nil)
@@ -396,7 +396,7 @@ func (c *Client) Doctor(ctx context.Context) (DoctorReport, error) {
 			{Name: "local storage", Status: storageStatus, Detail: storageDetail},
 			{Name: "browsing", Status: "available", Detail: "HTTP tier available; Chromium requires an installed sandbox-capable executable"},
 			{Name: "crawling", Status: "available", Detail: "bounded local crawl jobs"},
-			{Name: "HTTP API and MCP", Status: "not_implemented", Detail: "planned for Milestone 7"},
+			{Name: "HTTP API and MCP", Status: "available", Detail: "local HTTP and MCP stdio adapters"},
 		},
 	}, nil
 }
@@ -565,6 +565,9 @@ func validateContext(ctx context.Context) error {
 		return NewError("INVALID_ARGUMENT", "context must not be nil", false, nil)
 	}
 	if err := ctx.Err(); err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return NewError("TIMEOUT", err.Error(), true, err)
+		}
 		return NewError("CANCELED", err.Error(), false, err)
 	}
 	return nil

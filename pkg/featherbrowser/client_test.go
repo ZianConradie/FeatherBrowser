@@ -167,20 +167,20 @@ func TestDoctorReport(t *testing.T) {
 		t.Fatalf("doctor report has no checks")
 	}
 	foundSearch := false
-	foundNotImplemented := false
+	foundInterfaces := false
 	for _, check := range report.Checks {
 		if check.Name == "search providers" && check.Status == "available" {
 			foundSearch = true
 		}
-		if check.Status == "not_implemented" {
-			foundNotImplemented = true
+		if check.Name == "HTTP API and MCP" && check.Status == "available" {
+			foundInterfaces = true
 		}
 	}
 	if !foundSearch {
 		t.Fatalf("doctor report should report search providers available: %+v", report.Checks)
 	}
-	if !foundNotImplemented {
-		t.Fatalf("doctor report should identify later-milestone capabilities as not_implemented")
+	if !foundInterfaces {
+		t.Fatalf("doctor report should identify HTTP and MCP as available: %+v", report.Checks)
 	}
 	if _, err := client.Doctor(nil); err == nil {
 		t.Fatalf("Doctor(nil) succeeded, want error")

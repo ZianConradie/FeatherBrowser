@@ -151,3 +151,27 @@ jobs:
           cache: true
       - name: Vulnerability check
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  interfaces:
+    name: interfaces (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build CLI
+        run: go build -o featherbrowser-ci.exe ./cmd/featherbrowser
+      - name: Install optional MCP interoperability client
+        run: python -m pip install mcp==2.3.0
+      - name: Exercise native HTTP and MCP servers
+        run: python scripts/check-interfaces.py

@@ -158,3 +158,14 @@ FEATHERBROWSER_CACHE_DIR. TOML [cache] supports enabled, ttl,
 dir, mode (auto, private, stateless), max_bytes, max_entries and
 revisions. FEATHERBROWSER_CACHE_MODE overrides the mode. Private mode
 ignores the directory. Stateless mode disables cache reads and writes.
+
+
+## HTTP, MCP and batches
+
+`serve [--listen HOST:PORT] [--tls-cert PATH --tls-key PATH]` runs the
+local HTTP API. Non-loopback listeners require TLS and
+`FEATHERBROWSER_API_TOKEN`. `mcp` serves MCP over stdin/stdout.
+`batch [--progress] [--json]` reads a JSON batch from stdin.
+`crawl --progress` writes periodic progress to stderr. Use
+`help COMMAND --json` for machine-readable help. See the
+[interface guide](interfaces.md) for examples and schemas.

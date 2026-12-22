@@ -212,10 +212,16 @@ func TestDoctorCommand(t *testing.T) {
 	}
 }
 
-func TestStubCommandsReturnStructuredNotImplemented(t *testing.T) {
-	code, _, stderr := executeCLI([]string{"serve", "--json"}, nil)
-	if code != exitNotImplemented || !strings.Contains(stderr, `"error":"NOT_IMPLEMENTED"`) {
-		t.Fatalf("serve stub result = (%d, %q)", code, stderr)
+func TestInterfaceCommandsHelpAndRejectInvalidArguments(t *testing.T) {
+	for _, command := range []string{"serve", "mcp", "batch"} {
+		code, stdout, stderr := executeCLI([]string{command, "--help"}, nil)
+		if code != exitOK || !strings.Contains(stdout, "Usage:") || stderr != "" {
+			t.Fatalf("%s help = %d %q %q", command, code, stdout, stderr)
+		}
+		code, _, stderr = executeCLI([]string{command, "--unknown", "--json"}, nil)
+		if code != exitUsage || !strings.Contains(stderr, "INVALID_ARGUMENT") {
+			t.Fatalf("%s invalid args = %d %q", command, code, stderr)
+		}
 	}
 }
 

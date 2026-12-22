@@ -1,6 +1,6 @@
 # Go API reference
 
-Status: Milestone 6 implementation. Import path:
+Status: Milestone 7 implementation. Import path:
 
 ```go
 import "github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser"
@@ -183,3 +183,17 @@ An empty recall revision selects the most recently observed revision.
 Diff requires two known revisions and returns the contiguous changed line
 ranges, which can include unchanged lines between changes. Storage failures
 use STORAGE_ERROR, STORAGE_NOT_FOUND or STORAGE_LIMIT.
+
+
+## Batch and transport adapters
+
+`Batch(ctx, inputs, BatchOptions{Workers: 4, Progress: callback}, fn)`
+runs a typed function with bounded concurrency. It returns
+`[]BatchItem[T]` in input order, including structured per-item errors and
+nonzero partial results. The optional callback receives completed and total
+counts and is serialized.
+
+The package `pkg/featherbrowser/interfaces` exposes
+`NewHTTPHandler(client, HTTPOptions)` and `ServeMCP(ctx, client, reader, writer)`.
+Close the HTTP handler before closing the client. See [interface guide](interfaces.md)
+for wire schemas, authentication and lifecycle details.

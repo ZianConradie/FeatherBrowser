@@ -278,6 +278,12 @@ func (s *BrowserSession) Download(ctx context.Context, url, dir, name string, au
 	return err
 }
 
+// DownloadBytes retrieves an explicitly authorized download without writing
+// sensitive content to a temporary file. The shared network byte limits apply.
+func (s *BrowserSession) DownloadBytes(ctx context.Context, url string, authorized bool) ([]byte, error) {
+	return browserCall(s, ctx, func(ctx context.Context) ([]byte, error) { return s.inner.DownloadBytes(ctx, url, authorized) })
+}
+
 // Extract converts the current rendered document with the shared extraction
 // pipeline. It does not persist rendered pages, which may contain private data.
 func (s *BrowserSession) Extract(ctx context.Context, tab string, request ExtractRequest) (ExtractResponse, error) {
