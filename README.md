@@ -47,10 +47,10 @@ recall and background control. See the [crawl guide](docs/crawl-usage.md) and
 remaining limitations.
 
 
-**Milestone 7 — Interfaces: implemented locally.** The CLI and typed Go
+**Milestone 7 — Interfaces: native implementation CI passed.** The CLI and typed Go
 client share a core with a local HTTP API and MCP stdio server. See the
 [interface guide](docs/interfaces.md) and [Milestone 7 report](docs/milestone7-report.md).
-Native CI qualification remains outstanding.
+See the report for native CI evidence and remaining limitations.
 
 
 ```sh

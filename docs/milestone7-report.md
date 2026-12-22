@@ -2,10 +2,15 @@
 
 ## Status
 
-Implemented in the working tree against qualified base
-`9335e15210efa9e97d7d03ed8edc277b22d9e421`. Local verification is recorded
-below. Native CI for these uncommitted changes remains outstanding. No release
-or integration milestone is included.
+Implemented and independently audited against qualified base
+`9335e15210efa9e97d7d03ed8edc277b22d9e421`. The implementation commit
+`78b9672777f9b85b432af961cbef0799c5bfe266` passed native CI in
+[run 50987262257](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50987262257).
+The final documentation commit is verified by its own push run. Its exact
+SHA is the result of `git log -1 --format=%H -- docs/milestone7-report.md`.
+See the [qualification branch CI runs](https://github.com/ZianConradie/FeatherBrowser/actions/workflows/ci.yml?query=branch%3Acodex%2Fmilestone-7-qualification)
+and match the run's head SHA to that commit. No release or integration
+milestone is included.
 
 ## Implementation
 
@@ -97,12 +102,35 @@ disabled. Foreign binaries were not executed.
 The earlier [implementation log](milestone7-local-checks.txt) is retained.
 No tests were disabled.
 
+## Native qualification
+
+Implementation run [50987262257](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50987262257)
+completed successfully against `78b9672777f9b85b432af961cbef0799c5bfe266`.
+
+| Native runner | Format, modules, vet, build, tests | Race | HTTP and MCP | Chromium |
+|---|---|---|---|---|
+| Ubuntu latest | Pass | Pass | Pass | Pass |
+| Windows latest | Pass | Pass | Pass | Pass |
+| macOS 15 Intel | Pass | Pass | Pass | Pass |
+
+The Ubuntu vulnerability scan passed. The native interface jobs launched the
+CLI HTTP server and exercised authenticated requests. Python MCP SDK 2.3.0
+called all six tools over stdio on each OS using both modern 2026-07-28 and
+legacy 2025-11-25 negotiation. Extract, browse, interact and crawl succeeded
+against local fixtures. Invalid search and missing recall returned expected
+tool errors. HTTP contract and cancellation tests also ran in the full suites.
+
+Milestone 7 acceptance is supported by the native implementation run and the
+local evidence above. The documentation push is separately checked using the
+same workflow. No Milestone 8 or 9 functionality is included.
+
 ## Remaining limitations
 
-Native Windows/macOS and Linux CI must run on the final changes for native
-qualification. Cross-compilation does not establish runtime behavior.
-HTTP handles and crawl frontiers are process-local. The local HTTP bearer
+HTTP handles and crawl frontiers are process-local. The HTTP bearer
 scheme requires an appropriately protected token and trusted TLS deployment
 for external access. The MCP adapter implements stdio transport and the six
 specified tools, without optional MCP extensions or server-initiated
 interaction. Long-running operations remain subject to shared core limits.
+Browser controls do not guarantee OS-level isolation. The documented PDF
+resource-exhaustion limitation remains in force. Native macOS coverage is
+Intel; ARM64 builds were cross-compiled locally.
