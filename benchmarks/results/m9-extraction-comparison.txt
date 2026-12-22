@@ -1,0 +1,135 @@
+# Milestone 9 extraction comparison (DDGS/trafilatura baseline vs FeatherBrowser)
+
+Date: 2026-12-22. Fixtures: FeatherAgent internal/tools/testdata served over local HTTP (loopback).
+DDGS baseline: integrations/ddgs bridge extract --url URL with HTML on stdin (trafilatura==2.4.0, markdown, include_links/tables/formatting, favor_recall).
+FeatherBrowser: standalone v0.1.0 build extract --json --allow-private-network URL (default main mode, markdown).
+These are deterministic local fixture observations, not general performance or extraction-quality guarantees.
+
+## article.html
+DDGS markdown chars: 582; FeatherBrowser markdown chars: 682; source_format: html; document_id: doc_89272814ffd1fefb; revision: rev_549368c5879cc542
+### DDGS output
+# Local First Extraction
+
+FeatherBrowser extracts useful information from web pages without sending content to remote services.
+
+## Why local first
+
+Processing locally keeps documents private and deterministic. It also works offline once content is fetched.
+
+- Deterministic output
+- Bounded character budgets
+- Explicit omissions
+
+## Performance table
+
+| Mode | Characters | 
+|---|---|
+| main | 12000 | 
+| focused | 4000 | 
+
+`extractRequest := Request{Mode: ModeMain}`
+Read the [extraction guide](http://127.0.0.1:35735/docs/extract) for details.
+
+## Comments
+
+Great post, thanks!
+
+### FeatherBrowser output
+# Local First Extraction
+
+By Jordan Writer · May 6, 2025
+
+FeatherBrowser extracts useful information from web pages without sending content to remote services.
+
+## Why local first
+
+Processing locally keeps documents private and deterministic. It also works offline once content is fetched.
+
+- Deterministic output
+- Bounded character budgets
+- Explicit omissions
+
+## Performance table
+
+| Mode | Characters |
+| --- | --- |
+| main | 12000 |
+| focused | 4000 |
+
+```go
+extractRequest := Request{Mode: ModeMain}
+```
+
+![Pipeline diagram](http://127.0.0.1:35735/images/diagram.png "Extraction pipeline stages")
+
+Read the [extraction guide](http://127.0.0.1:35735/docs/extract) for details.
+
+## complex.html
+DDGS markdown chars: 364; FeatherBrowser markdown chars: 408; source_format: html; document_id: doc_2fb3b04424b8d169; revision: rev_c6311d0df2fd0ff1
+### DDGS output
+# 复杂布局与多语言测试
+
+本地优先提取可以保留中文、العربية、日本語 and emoji 🚀 content without rewriting.
+
+## 嵌套结构
+
+Nested paragraphs survive structural cleanup with [reference link](https://example.org/ref).
+
+> Quoted guidance: retain source wording.
+
+- 外层项目
+  - 嵌套项目
+- 第二个项目
+
+| 语言 | 示例 | 
+|---|---|
+| 中文 | 提取 | 
+| العربية | استخراج محلي | 
+
+```python
+def extract(text):
+    return text
+```
+
+### FeatherBrowser output
+# 复杂布局与多语言测试
+
+本地优先提取可以保留中文、العربية、日本語 and emoji 🚀 content without rewriting.
+
+## 嵌套结构
+
+Nested paragraphs survive structural cleanup with [reference link](https://example.org/ref).
+
+> Quoted guidance: retain source wording.
+
+- 外层项目
+  - 嵌套项目
+- 第二个项目
+
+| 语言 | 示例 |
+| --- | --- |
+| 中文 | 提取 |
+| العربية | استخراج محلي |
+
+```python
+def extract(text):
+    return text
+```
+
+![示例图片](https://cdn.example.org/photo.jpg)
+
+## Document ingestion fixtures
+- sample.pdf: source_format=pdf, chars=195, title='Feather PDF Sample', document_id=doc_9c959b2710ba63cd, has_content=True
+- sample.docx: source_format=docx, chars=266, title='Quarterly Extraction Report', document_id=doc_a3ed5622e856f5e1, has_content=True
+- slides.pptx: source_format=pptx, chars=172, title='Local First Slides', document_id=doc_c2388609531ccd1c, has_content=True
+- notes.md: source_format=markdown, chars=331, title='Feather Field Notes', document_id=doc_2b29d30b55d9ce6e, has_content=True
+- table.csv: source_format=csv, chars=154, title='table', document_id=doc_d2918549e4462aa7, has_content=True
+- data.json: source_format=json, chars=312, title='Structured Data Report', document_id=doc_8093932d2c802e59, has_content=True
+
+DDGS bridge on sample.pdf: exit=1, stdout=0 bytes; stderr ended with "page contained no extractable content".
+The DDGS bridge accepts HTML text stdin only and has no PDF/DOCX/PPTX/structured-document conversion path.
+
+## Observation summary
+- article.html: FeatherBrowser retained byline, code fence, figure link/caption and structure while removing comments; DDGS retained comments noise and omitted byline/figure details.
+- complex.html: both retained multilingual core content, nested lists, tables, blockquote and code; FeatherBrowser additionally retained the image reference and removed advertisement/cookie/footer noise.
+- FeatherBrowser returned provenance (final URL, document/revision IDs, title, author/date/source format where present) and handled PDF/DOCX/PPTX/Markdown/CSV/JSON fixtures; DDGS failed on the PDF fixture.

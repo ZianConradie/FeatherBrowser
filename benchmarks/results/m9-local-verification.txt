@@ -1,0 +1,40 @@
+# Milestone 9 local verification (2026-12-22)
+
+Environment: Linux amd64, Go go1.27.5-X:nodwarf5; govulncheck run via
+`go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
+
+FeatherBrowser (standalone base 9ec6349e716a1b5a1adfb219870771b936076278 + M9 docs/evidence):
+- `gofmt -l .`: no output
+- `go mod verify`: all modules verified
+- `go vet ./...`: passed
+- `go build ./...`: passed
+- `go test -count=1 ./...`: all packages passed
+- `go test -race -count=1 ./...`: all packages passed
+- Fuzz smoke (2s each, all targets): FuzzDecodeObject, FuzzStaticBrowserSnapshot,
+  FuzzUnpack, FuzzParseTOML, FuzzHTMLPipeline, FuzzJSONParser, FuzzXMLParser,
+  FuzzCSVParser, FuzzMarkdownAndTextParser, FuzzOfficeParsers, FuzzPDFParser,
+  FuzzDocumentIdentity, FuzzAggregateResults, FuzzCanonicalizeURL,
+  FuzzDecodeDiskCacheRecord, FuzzNormalize, FuzzRobots, FuzzSitemap,
+  FuzzRobotsPath, FuzzValidateURL: all passed
+- `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`: No vulnerabilities found.
+- Cross-builds for windows/amd64, windows/arm64, darwin/amd64, darwin/arm64,
+  linux/arm64: passed (file(1) identified target binaries)
+- Live provider opt-in test: TestLiveWikipediaAndWikinews, TestLiveGitHubAndStackExchange,
+  TestLiveFreeSerpAndTavily passed; Tavily keyless returned HTTP 429 RATE_LIMITED
+  for one live observation (explicitly surfaced by the engine).
+
+FeatherAgent (related repository changes):
+- `gofmt -l .`: no output
+- `go mod verify`: all modules verified
+- `go vet ./...`: passed
+- `go build ./...`: passed
+- `go test -count=1 ./...`: all packages passed
+- `go test -race -count=1 ./internal/tools ./internal/runtimebuild ./internal/integration ./internal/permissions ./internal/config ./internal/agent`: passed
+- `go test -run='^$' -fuzz='^FuzzStateToClientView$' -fuzztime=2s ./internal/tui`: passed
+- `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`: No vulnerabilities found.
+- Cross-build `CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build ./...` and
+  `GOARCH=arm64`: passed; Windows amd64 test packages compiled with
+  `go test -exec=true ./...` (no execution claimed).
+- Local Linux cross-build for Darwin fails in Wails v3 native platform code
+  (host has no macOS SDK/toolchain). Native macOS builds/tests are covered by
+  FeatherAgent's native CI matrix, not claimed as locally executed.

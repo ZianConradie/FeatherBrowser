@@ -3,6 +3,9 @@
 Milestones 1–6 provide the shared foundation, search, extraction, local
 storage, browsing and crawling. See [Milestone 4 evidence](milestone4-report.md) and
 [Milestone 3 limitations](milestone3-report.md). HTTP and MCP adapters share the public client.
+Milestone 9 embeds a stripped copy of these capabilities into FeatherAgent
+while preserving standalone FeatherBrowser independence; see
+[FeatherAgent integration](#featheragent-integration).
 
 ## Module layout
 
@@ -405,6 +408,55 @@ callers cannot choose executable or profile paths. MCP uses newline-delimited
 JSON-RPC over stdio, with per-call cancellation and bounded concurrency and
 invocation rate. The Go batch helper preserves input order and reports
 per-item errors with optional serialized progress. See [interfaces](interfaces.md).
+
+## FeatherAgent integration
+
+FeatherAgent v0.7.0 is a separate consumer, not a bundled feature of the
+standalone product. At the qualified base commit
+`9ec6349e716a1b5a1adfb219870771b936076278`, its repository embeds a
+stripped copy of the production Go packages from this repository under
+`internal/featherbrowser/`:
+
+- public client files (`pkg/featherbrowser`: batch, browser, client, crawl,
+  storage),
+- shared foundations (`internal/config`, `internal/security`, `internal/network`),
+- capability modules (`internal/search`, `internal/extract`, `internal/storage`,
+  `internal/browser`, `internal/crawl`) and the `internal/optimize` extension
+  point skeleton.
+
+Import paths are rewritten to the FeatherAgent module path. Upstream tests,
+fixtures, CLI entry points, HTTP/MCP adapters and documentation are stripped;
+upstream license/notices/license texts are retained. Only two copied files
+differ beyond import rewrites: `client.go` exposes provider names and cache
+status constants for capability/output wrappers, and `search/provider_http.go`
+changes the consumer User-Agent while retaining FeatherBrowser attribution.
+Exact provenance and the update procedure are recorded in FeatherAgent
+`internal/featherbrowser/UPSTREAM.md`.
+
+FeatherAgent's wrappers (`internal/tools/featherbrowser*.go` and
+`internal/runtimebuild/featherbrowser.go`) expose distinct `web_search`,
+`web_extract`, `web_fetch`, `web_browse`, `web_crawl`, `web_recall` and
+`web_capabilities` tools through the agent tool registry. Typed inputs and
+structured/compact outputs wrap the same core client; cancellation propagates
+from FeatherAgent's turn context, and per-runtime registries bound browser
+sessions, background crawl jobs and screenshots. Embedded state defaults to
+`<FEATHERAGENT_CONFIG_HOME>/featheragent/featherbrowser/` (with configurable
+`web.cache_dir` and persistent/private/stateless modes); standalone
+FeatherBrowser configuration and caches are not read or modified by the
+embedded runtime. FeatherAgent's permission evaluator classifies side-effecting
+browser actions (`click`/`type`/`select`) and `web_recall clear` as requiring
+approval, while embedded FeatherBrowser still enforces its own URL, SSRF,
+DNS-rebinding, offline, TLS and resource limits.
+
+The legacy DDGS bridge/provisioning files and `web.provider: ddgs` label remain
+in FeatherAgent for compatibility, but the integrated runtime uses the embedded
+backend. The choice was supported by local comparative observations (same
+fixtures and two live search queries) recorded in the
+[Milestone 9 report](milestone9-report.md): FeatherBrowser produced directly
+usable URLs, explicit partial/provider status, provenance and PDF/Office
+conversion, while DDGS/trafilatura often returned opaque redirect URLs, retained
+comments noise in default extraction and failed on the PDF fixture. This is a
+narrow observation, not a claim of uniformly better search relevance.
 
 ## Measured optimization
 

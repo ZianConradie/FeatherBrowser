@@ -52,6 +52,14 @@ client share a core with a local HTTP API and MCP stdio server. See the
 [interface guide](docs/interfaces.md) and [Milestone 7 report](docs/milestone7-report.md).
 See the report for native CI evidence and remaining limitations.
 
+**Milestone 9 — FeatherAgent integration: implemented and locally verified.**
+FeatherAgent embeds a stripped copy of FeatherBrowser v0.1.0 from commit
+`9ec6349e716a1b5a1adfb219870771b936076278` and exposes `web_search`,
+`web_extract`, `web_fetch`, `web_browse`, `web_crawl`, `web_recall` and
+`web_capabilities`. Standalone FeatherBrowser remains independent. See the
+[integration report](docs/milestone9-report.md) for provenance, comparative
+DDGS evidence, security audit, tests, limitations and native CI qualification.
+
 
 ```sh
 featherbrowser search "golang context cancellation"
@@ -92,3 +100,12 @@ for security boundaries and current qualification status.
 Milestone 8 measurements, quality gates, native CI evidence and remaining
 limitations are recorded in the [qualification report](docs/milestone8-report.md).
 See the [benchmark methodology](docs/benchmark-methodology.md) for reproduction.
+
+### FeatherAgent integration qualification
+
+Milestone 9 integration architecture, embedded upstream provenance, tool and
+permission boundaries, DDGS comparative observations, end-to-end tests,
+security audit and native CI evidence are recorded in the
+[Milestone 9 report](docs/milestone9-report.md). FeatherAgent's installation,
+configuration, capabilities, limitations and troubleshooting are documented in
+FeatherAgent `docs/featherbrowser-integration.md`.

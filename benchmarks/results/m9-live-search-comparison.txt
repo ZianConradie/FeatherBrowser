@@ -1,0 +1,412 @@
+# Milestone 9 live search comparison (DDGS baseline vs FeatherBrowser)
+
+Date: 2026-12-22 (local Linux environment, live network available).
+DDGS baseline: FeatherAgent integrations/ddgs bridge with ddgs==9.16.1, --limit 10.
+FeatherBrowser: standalone v0.1.0 build from qualified base 9ec6349e716a1b5a1adfb219870771b936076278,
+  search --json --max-results 10 (mode auto, depth standard, fresh cache directory per query).
+Queries: "Go context cancellation" and "SQLite transaction isolation" (sent unchanged).
+Limitations: one observation per query; live providers change; no broad quality/latency claim.
+
+## Query: Go context cancellation
+DDGS results: 10; direct absolute URLs: 6; opaque/relative URLs: 4
+FeatherBrowser results: 10; direct absolute URLs: 10; partial: True; cache_status: miss
+FeatherBrowser providers: [{"provider": "freeserp", "status": "ok", "results": 10, "duration_ms": 3131}, {"provider": "tavily", "status": "error", "duration_ms": 796, "retryable": true, "code": "RATE_LIMITED", "error": "provider returned HTTP 429"}]
+
+### DDGS raw JSON
+[
+  {
+    "title": "Go Context Tutorial: Cancellation and Deadlines",
+    "href": "https://golangtutorial.com/golang-context/",
+    "body": "Jul 29, 2026 · Learn Go context with practical cancellation, timeout, HTTP request, and goroutine examples."
+  },
+  {
+    "title": "How to Use Context in Golang (Deadlines, Cancellation, and ...",
+    "href": "https://www.sohamkamani.com/golang/context/",
+    "body": "Jul 5, 2023 · How to use Go's context package to make faster and more robust applications."
+  },
+  {
+    "title": "context package - context - Go Packages",
+    "href": "https://pkg.go.dev/context",
+    "body": "Dec 8, 2026 · Package context defines the Context type, which carries deadlines, cancellation signals, and other request-scoped values across API boundaries and between processes."
+  },
+  {
+    "title": "go - Context confusion regarding cancellation - Stack Overflow",
+    "href": "https://stackoverflow.com/questions/52799280/context-confusion-regarding-cancellation",
+    "body": "Oct 14, 2018 · Canceling this context releases resources associated with it, so code should call cancel as soon as the operations running in this Context complete. It's good to always call cancel () function right after the context declaration. doesn't matter whether it's also called within the goroutine."
+  },
+  {
+    "title": "Best practices on go context cancelation functions - Stack ...",
+    "href": "https://stackoverflow.com/questions/70042646/best-practices-on-go-context-cancelation-functions",
+    "body": "Nov 20, 2021 · So, is passing this cancellation function actually an issue? Are there any best practices related to the use of the context package and their cancel function?"
+  },
+  {
+    "title": "Go Context for Cancellation - learn.programmingline.com",
+    "href": "https://learn.programmingline.com/learn/go/go-context",
+    "body": "Aug 7, 2026 · Learn how to use Go's context.Context to cancel goroutines, set timeouts and deadlines, and pass request-scoped values safely."
+  },
+  {
+    "title": "Golang Context - Cancellation, Timeout and Propagation | golangbot.com",
+    "href": "/go/v1/Ab1NXjMRz3N9ayo4FAEMlT4HVCUWx4H4AOyvXT7JgeGnRo5pI5Mgm-uxTTEZdZ7diePRXHKWsa5lERMZE6RrUE0jQFeFdbrMs5Cr2nPGeOUJp4pl_Nai2wdRsGBByYxHWNtpLLMVjJE4bml6ymRfN_S8veJXBOPHvnmtU5tAgQpoS2ZjfsMnJGwiXjb_zg1_xBeHMqvL9NHSTIZvNOQ6dezewjWDAQ",
+    "body": "July 8, 2026 - A context with a cancellation signal can be created using the WithCancel function."
+  },
+  {
+    "title": "What canceled my Go context? | Redowan's Reflections",
+    "href": "/go/v1/Ab1NXjMRz3N9ayo4FAEMlT4HVCUWx4H4AOyvXT7JhWF_G6DkCrYnWjIbqDF97ZPj8EVnMbYCygWAHfJPVylZitlfcWt8eovQbzMY1oxRPblnEanrqM6U-qV-SGu18pg3mfZBVH0usloRLu1EplQRySiXM6DFUikkK_iEtTQDoP9IMlimbPZskVtqL87zpI9Mvn0_254aGeDqCFXgZfNYXRU7kzAN",
+    "body": "October 19, 2026 - DeadlineExceeded) works as expected. On the error path, cancelCause(specificErr) cancels the outer context, which propagates to the inner."
+  },
+  {
+    "title": "Canceling a context - Boldly Go",
+    "href": "/go/v1/Ab1NXjMRz3N9ayo4FAEMlT4HVCUWx4H4AOyvXT7Jhkh8vctkk4FQwgD7qgLOdA-uzX5ijn9AXAAft547XvzPMa317NamgzF0xi0394SzZwuxajQArUThy3xkIqA4HbpBp3gewcK3M2zGxOceDpT1QcZ2wBQaAM2MZ-7LKngQIJQV79bXl-sKzu6T89lt5gUpeyFArkbjntbOiv_TxpP2IRDJhVAqb5pesD6hl6iO5A4",
+    "body": "April 28, 2025 - func WithCancel(parent Context) (ctx Context, cancel CancelFunc) WithCancel returns a derived context that points to the parent context…"
+  },
+  {
+    "title": "Context cancellation: Don't waste resources on aborted requests in Go/Golang",
+    "href": "/go/v1/Ab1NXjMRz3N9ayo4FAEMlT4HVCUWx4H4AOyvXT7Jhy9qMEbmg5kSvmUH30klV54me8pk0cRbVHLvzeIrPf3YaoaH6EiaVsunKhuERLABSWvbn1zyEwXBrh7nnOgVKH7py07sGcPFjw5t-PpunGcQxYWpn_xsHktGfCpIpy0B4ph_nmiDITE_vL1Gb564EchksnJ80FUfybiGufbpH5yUfIyHn0o_EpLjwcb3UftMKu2VAw",
+    "body": "March 23, 2023 - Instead of using a call to cancel() to cancel a context, you can also use timeouts to automatically cancel a context after a period of time."
+  }
+]
+
+### FeatherBrowser raw JSON
+{
+  "query": "Go context cancellation",
+  "mode": "auto",
+  "category": "general",
+  "depth": "standard",
+  "max_results": 10,
+  "results": [
+    {
+      "rank": 1,
+      "title": "Context Cancellation in Go - DEV Community",
+      "url": "https://dev.to/abvarun226/context-cancellation-in-go-38oi",
+      "description": "… at ayada.dev In Go, we can use context to send cancellation signals to goroutines … sleep function that honors context cancellation. func sleepContext …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.016393443
+    },
+    {
+      "rank": 2,
+      "title": "context package - context - Go Packages",
+      "url": "https://pkg.go.dev/context",
+      "description": "… return a derived Context (the child) and a CancelFunc … canceled. The go vet tool checks … records it as the cancellation cause. Calling …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.016129032
+    },
+    {
+      "rank": 3,
+      "title": "Go context.Context Done Right: Cancellation, Timeouts, and Values - Rost Glukhov | Personal site and technical blog",
+      "url": "https://glukhov.org/app-architecture/code-architecture/go-context-cancellation-timeouts",
+      "description": "… Most Go … quickly: pass context as the first … left, which cancellation path was … context.Cause for better cancellation … Modern Go also supports …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015873016
+    },
+    {
+      "rank": 4,
+      "title": "Context in Go: Cancellation, Timeouts, and Values",
+      "url": "https://www.bytesizego.com/blog/context-golang",
+      "description": "… Jul 12, 2026 Context in Go: Cancellation, Timeouts … in Go . Use context values …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015625
+    },
+    {
+      "rank": 5,
+      "title": "Context Cancellation in Go | Software Patterns Lexicon",
+      "url": "https://softwarepatternslexicon.com/go/concurrency-design-patterns-in-go/context-for-cancellation",
+      "description": "context.Context is Go’s standard cancellation and deadline … Context cancellation is especially … context.Context is Go’s standard … make cancellation, deadlines …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015384615
+    },
+    {
+      "rank": 6,
+      "title": "Go Concurrency Patterns: Context - The Go Programming Language",
+      "url": "https://go.dev/blog/context",
+      "description": "… Go … developed a context package that … , cancellation … data and cancellation, Context …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015151515
+    },
+    {
+      "rank": 7,
+      "title": "Go Contexts: A Practical Guide to Managing Concurrency and Cancellation - DEV Community",
+      "url": "https://dev.to/shrsv/go-contexts-a-practical-guide-to-managing-concurrency-and-cancellation-4gm2",
+      "description": "… 1. Context with cancellation ctx , cancel := context . WithCancel ( context . Background ()) go workWithCancel ( ctx …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014925373
+    },
+    {
+      "rank": 8,
+      "title": "Go: Context and cancellation :: Prakhar Srivastav",
+      "url": "https://prakharsrivastav.com/posts/golang-context-and-cancellation",
+      "description": "Go: Context and cancellation Introduction … understand cancellations better … understand the context tree in the Go application …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014705882
+    },
+    {
+      "rank": 9,
+      "title": "Go context.Context Cheat Sheet: Cancellation, Timeouts & Gotchas | BackendBytes",
+      "url": "https://backendbytes.com/articles/go-context-cheat-sheet",
+      "description": "… Q -->|Multiple cancellation causes| Cause … WithCancelCause Go 1.20 plus read with context.Cause] …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014492754
+    },
+    {
+      "rank": 10,
+      "title": "Context and Cancellation in Go: Stopping Work That Shouldn't Have Started — Corentin GS",
+      "url": "https://corentings.dev/blog/go-context-cancellation",
+      "description": "… moved on. Go’s context package is … compose, cancellation … bookkeeping: go get golang … out with cancellation func fetchAll … fetchAll ( ctx context . Context …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014285714
+    }
+  ],
+  "partial": true,
+  "retrieved_at": "2026-12-22T08:44:05.284026501Z",
+  "cache_status": "miss",
+  "providers": [
+    {
+      "provider": "freeserp",
+      "status": "ok",
+      "results": 10,
+      "duration_ms": 3131
+    },
+    {
+      "provider": "tavily",
+      "status": "error",
+      "duration_ms": 796,
+      "retryable": true,
+      "code": "RATE_LIMITED",
+      "error": "provider returned HTTP 429"
+    }
+  ]
+}
+
+## Query: SQLite transaction isolation
+DDGS results: 10; direct absolute URLs: 0; opaque/relative URLs: 10
+FeatherBrowser results: 10; direct absolute URLs: 10; partial: True; cache_status: miss
+FeatherBrowser providers: [{"provider": "freeserp", "status": "ok", "results": 10, "duration_ms": 3055}, {"provider": "tavily", "status": "error", "duration_ms": 711, "retryable": true, "code": "RATE_LIMITED", "error": "provider returned HTTP 429"}]
+
+### DDGS raw JSON
+[
+  {
+    "title": "Isolation In SQLite",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1gH7qEB_fCHQ1HykqcIrwW4hCQ8SBvXTuLWYyhT7BgSzlqqASfqOuoqS55m01gygbN1PXUfLHIPQUPnYINqqIZ1z6RxiC-RUum4ouXMuzIORRK77sdtjXnQUE6wYbvU5tCnL5zgt3vbygoFW29lUjvtsb7Zs7gdfDgw4",
+    "body": "The \"isolation\" property of a database determines when changes made to the database by one operation become visible to other concurrent operations."
+  },
+  {
+    "title": "Transactions - Microsoft.Data.Sqlite | Microsoft Learn",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1gVwh6pyyLJ3whInZXoEceYCus6281IeP30wAv1sL711-t4AViXLmTEqQTTzVWH3ss3sZUtpJmAIZulsBb78L7SqVxOOMOMc78rLy-QBr-Vi_t2wCcxM_Y9J3JDzl0B4fRNQRi_yuCX9Y9KEzOvv-4xq8WvvDLjUwAA9i82_RcCdP2I9gahz4_tvgougyBcWEudOwUVw9BIGL5JNg1AIM",
+    "body": "July 21, 2022 - This isolation level guarantees that any changes made within a transaction are completely isolated."
+  },
+  {
+    "title": "SQLite Is Transactional",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1giMx1Nf_6X-J4ytJsDzwQRLOKPlnI_7eXNknJ8jh6v1RV1BtbAwZdloZNvhIBVdsxNIrHTCE2bgzusvvy4KqJdtARsUNaUl30lWMBTgYpM9t4zT9cncSmUIjKmC8qEunJxcXHj7m7bWPyRgRW1XHKwYoqeJ76LnwgiINamcO",
+    "body": "SQLite implements serializable transactions that are atomic, consistent, isolated, and durable, even if the transaction is interrupted by a program crash, an operating system crash, or a power failure to…"
+  },
+  {
+    "title": "SQLite Transaction Explained By Practical Examples",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1hU6HqJ10Vgk3OwYwU8jKl4ItdECn24kR2lLueB6KNdu9Q_G-db_1_AKLEHiWBpMeZ3dMbkibEssn0S7VI0ThE3Jvdh8TYCJBT-yqYQhpiE9PRBldpCLXTxnsf5b8J0IyP4mmsv-DSMBxV6AwQZEBJHztINyytq42AJcV6KvVKCLlhHER_4oP",
+    "body": "May 31, 2016 - I solation: a pending transaction performed by a session must be isolated from other sessions."
+  },
+  {
+    "title": "Understanding Isolation Levels in SQLite Transactions - Sling Academy",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1h0Y21BN_fdK90huvG-_L9nre15ru7fXuALkBHD9_gsnaOMr5sA_CHjaGKOn4P0cDMqBJQbpezMl0PiuFCxXGWMtzEjSyWghFKOGAgqRbUklRXlb3yoQ7--Kc1NQZSObD_XFIKzyWzcTDpJFh8mJfHQXHEVoKkJhNXMhwuQzcBOITGxaG7Mo5ueEb9fgEne42e-tpTXdaO-mCeRGvApL1MUYE0QGP9kCNKbvr1s3npAw",
+    "body": "Read Uncommitted: This is the lowest level of isolation, where a transaction may read uncommitted changes made by other transactions. This level may result in dirty reads."
+  },
+  {
+    "title": "From System Transactions to User Transactions in SQLite - DEV Community",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1iJ81PkvBrPJYBvIycpgFHRBN1aLgrD_PF8EY2SVFDCWAeGG5-zm44CQW9fUP3fPk4I2t7gC4nmnvy8yeSe5IKbUrn5FbNwuN5vuaahbIo2NADb31FWhfWrXLKEf6pvp7xoYbIiqQasgUYAqLbQHna_lw4DetzsONUBEH7FPFKsEfRdremEcrVwHXXPimhSxF7U-ahe4Al7uhwNQS8hQhtJUm2IIoNZIX3Qs",
+    "body": "January 17, 2026 - …SQLite, the implicit transactions that wrap every SQL statement to preserve atomicity, consistency, isolation, and durability."
+  },
+  {
+    "title": "docs/docs/standard/data/sqlite/transactions.md at main · dotnet/docs · GitHub",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1ieleYpN8oRgYQTgBAzdhuraVkze2dDLgfuqqA1DlWCsBd25Q6_Ez4JFiYdYYQyz2L2v-mcm9cmbHDpsIhVCr1lQUYPtrECW2dBOVjbQ5zkj-86P3OfN7YY2Q7vpP63gDZCsFeSCOynyVISnt9GVqHvMZPmZEIP5jgIk6OZUiWyMz7GcHhEQouaEYxE1rscvgk2qZHJafPRxZZUwg9Os3SDYgnTBPDws",
+    "body": "This isolation level guarantees that any changes made within a transaction are completely isolated."
+  },
+  {
+    "title": "How to check transaction isolation level · h2check",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1iiQbeR6E0vmBjC9fBxq7BSFFBRjrX2pw_7xGBioBtQIJKrjXDJmN6iAJ6o_cpntzc17qjPR6HV1oyHu7d-k-PC6EIeY08Pd1UVDibbrTNuuTxvjgN9ktPzfZcZgIMDVmbJTC2KfXFbGnJ-b8gLGdLCGAp9xRwArtelin3ADOdyt8N6QSY77mEQZgAQ",
+    "body": "September 12, 2026 - Open two processes against the same database, hold an uncommitted UPDATE in one and read the row from the other. On SQLite there is no level to set: it is serializable, one writer at a time."
+  },
+  {
+    "title": "70.821 Transactions in SQLite",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1C3vwx5ZmmHDVUZqu5GQqXuFM6AHPKz6IZpBeGgy3qZLWjzHiMAti4XcsxYvY2XL5TZLV6eHcZ2cbBAcOSLXc69SrTDgwpvODfwj5QaRW07BM3hCLPJZ34EXtJioZYWmmXnUwidBmoWgRWnjg3hCcIOyuu_VkYUOaSIE_xiYt-4rBZgqK1JK98fzEKFcThpy7xcZYyAf40DYJiKkB",
+    "body": "February 14, 2024 - Isolated: a pending transaction performed by a session must be isolated from other sessions. When a session starts a transaction and executes the INSERT or UPDATE statement to change the…"
+  },
+  {
+    "title": "Transactions in SQLite — Mako",
+    "href": "/go/v1/ASG6bfvL2fdLayo4FAFnlnb4H09WlgQaGcBvNJH1jI_VwIfutj_uHbIoCR63zLVdtXGsDx0oUTjPj8H_Xfhg03zZeQRrBrj6c6v7NPxS8GuQjfQysWNWCDtlWex02twjSmEGNT1f4AGjkqQkQqz-euhZA8x9VMjBDa9WGPvmRS1lYOPymB38WW6J0mLngDlwVdjpVtdCCDvZfHi3BA",
+    "body": "June 3, 2026 - SQLite effectively provides serializable isolation, the strongest level, because there is only ever one writer."
+  }
+]
+
+### FeatherBrowser raw JSON
+{
+  "query": "SQLite transaction isolation",
+  "mode": "auto",
+  "category": "general",
+  "depth": "standard",
+  "max_results": 10,
+  "results": [
+    {
+      "rank": 1,
+      "title": "SQLite Shared-Cache Mode",
+      "url": "https://sqlite.org/sharedcache.html",
+      "description": "… simultaneous access without breaking transaction isolation. Applications that build their own copy of SQLite from source code are encouraged …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.016393443
+    },
+    {
+      "rank": 2,
+      "title": "SQLite — SQLAlchemy 2.0 Documentation",
+      "url": "https://docs.sqlalchemy.org/en/20/dialects/sqlite.html",
+      "description": "… longer the case. SERIALIZABLE behavior not fully functional - SQLite’s transaction isolation behavior is normally consistent with SERIALIZABLE isolation …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.016129032
+    },
+    {
+      "rank": 3,
+      "title": "SQLite Transaction Control Statements | TestingDocs",
+      "url": "https://www.testingdocs.com/sqlite-transaction-control-statements",
+      "description": "… executed as a whole. SQLite Transaction A transaction … after the transaction. Isolation – Transactions …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015873016
+    },
+    {
+      "rank": 4,
+      "title": "SQLite Python - SQLite programming in Python",
+      "url": "https://zetcode.com/db/sqlitepythontutorial",
+      "description": "… ) We have an autocommit mode, when we set the isolation_level to None. $ ./autocommit.py sqlite> SELECT * FROM friends; Id …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015625
+    },
+    {
+      "rank": 5,
+      "title": "SQLite Explained: Features, Use Cases & Installation Guide",
+      "url": "https://www.upgrad.com/tutorials/software-engineering/sql-tutorial/what-is-sqlite",
+      "description": "… properties and transaction management SQLite is known for its support … Consistency, Isolation, Durability …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015384615
+    },
+    {
+      "rank": 6,
+      "title": "Isolation In SQLite",
+      "url": "http://www3.sqlite.org/isolation.html",
+      "description": "… SQLite show \"serializable\" isolation. SQLite implements serializable transactions by actually serializing the writes …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.015151515
+    },
+    {
+      "rank": 7,
+      "title": "SQLite concurrent writes and \"database is locked\" errors",
+      "url": "https://tenthousandmeters.com/blog/sqlite-concurrent-writes-and-database-is-locked-errors",
+      "description": "… reads and writes work in WAL mode. SQLite provides transaction isolation meaning that a transaction in progress doesn't see changes …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014925373
+    },
+    {
+      "rank": 8,
+      "title": "Transaction trong SQLite - Freetuts",
+      "url": "https://freetuts.net/transaction-trong-sqlite-1760.html",
+      "description": "… thành công. Isolation: Các transaction hoạt động … khiển transaction trong SQLite Sau …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014705882
+    },
+    {
+      "rank": 9,
+      "title": "sqlite3 — DB-API 2.0 interface for SQLite databases — Python 3.14.6 documentation",
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "description": "… transaction control behaviour. See Transaction control via the isolation_level attribute for more information. sqlite3. PARSE_DECLTYPES …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014492754
+    },
+    {
+      "rank": 10,
+      "title": "SQLite Transaction Management for Atomicity and Consistency",
+      "url": "https://the-pi-guy.com/blog/sqlite_transaction_management_for_atomicity_and_consistency",
+      "description": "… causing the entire transaction to roll back. Transaction Isolation Levels # SQLite supports several transaction isolation …",
+      "provider": "freeserp",
+      "providers": [
+        "freeserp"
+      ],
+      "score": 0.014285714
+    }
+  ],
+  "partial": true,
+  "retrieved_at": "2026-12-22T08:44:08.376432435Z",
+  "cache_status": "miss",
+  "providers": [
+    {
+      "provider": "freeserp",
+      "status": "ok",
+      "results": 10,
+      "duration_ms": 3055
+    },
+    {
+      "provider": "tavily",
+      "status": "error",
+      "duration_ms": 711,
+      "retryable": true,
+      "code": "RATE_LIMITED",
+      "error": "provider returned HTTP 429"
+    }
+  ]
+}
+
+## Observation summary
+- Go context cancellation: both returned relevant top results; FeatherBrowser gave 10/10 direct URLs; DDGS gave 6/10 direct URLs with 4 opaque /go/v1/... URLs.
+- SQLite transaction isolation: DDGS ranked sqlite.org isolation first but returned only 1/10 direct URLs; FeatherBrowser returned 10/10 direct URLs but ranked sqlite.org/isolation.html sixth.
+- FeatherBrowser reported partial=true for both queries because Tavily keyless returned HTTP 429 RATE_LIMITED; FreeSerp returned results and provider status was explicit.
+- Integrated choice: embedded FeatherBrowser is the default runtime because direct usable URLs, attribution, structured partial status, caching and document extraction support the agent workflow. This evidence does not show uniformly better search relevance than DDGS; live provider reliability remains external.
