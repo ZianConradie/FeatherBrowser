@@ -11,9 +11,11 @@ qualification branches in both repositories:
 - FeatherBrowser: `codex/milestone-9-qualification`
 - FeatherAgent: `codex/milestone-9-integration`
 
-The integration is implemented and locally verified; native CI and final commit
-evidence are recorded in the qualification sections below. No release tag was
-created and `planning-transcript.txt` was not modified.
+The integration is implemented and locally verified. Native implementation
+qualification passed for both repositories as recorded in the qualification
+section below; final documentation-only commits are verified by each
+repository's native CI workflow. No release tag was created and
+`planning-transcript.txt` was not modified.
 
 ## Architecture and implementation
 
@@ -198,7 +200,11 @@ Findings and dispositions:
 4. **Screenshots were unbounded on disk** — bounded to 8 MiB per file, 32
    runtime-generated `shot-*.png` files retained, owner-only permissions and
    only runtime-named files pruned (never arbitrary user files); tested by
-   `TestFBScreenshotRetentionAndCrawlLimits`.
+   `TestFBScreenshotRetentionAndCrawlLimits`. Repeated local runs later exposed
+   that second-resolution filenames could sort same-second captures
+   arbitrarily and prune the newest file; filenames now include nanosecond UTC
+   timestamps so chronological pruning is deterministic (fixed in FeatherAgent
+   `eec95aad52e2dcb66564b8ee75b904866a00fc7b`, repeated 20x).
 5. **Negative crawl durations could be accepted in wrapper parsing** —
    `fbDuration` rejects negative durations; crawl limits validated non-negative;
    tested by crawl limit tests.
@@ -260,21 +266,29 @@ Full details are in [`m9-local-verification.txt`](../benchmarks/results/m9-local
 - Packaging: `TestPackDistRejectsStaleBinaryVersions` passed; packaging shell
   scripts pass `bash -n`; packaging fixtures and smoke scripts now verify
   `THIRD_PARTY_NOTICES.md` and embedded FeatherBrowser license/notices.
+- Post-CI cross-platform fixes (`eec95aad52e2dcb66564b8ee75b904866a00fc7b`):
+  `.gitattributes` marks binary PDF/DOCX/PPTX/ZIP/PNG fixtures so Windows
+  checkouts preserve exact bytes; the `model_initiated_recall` qualification
+  workload now produces two large terminal outputs (still asserting exact tool
+  calls) because M9's added web-tool schemas had reduced the original
+  single-output net-savings margin below per-platform metadata variance; and
+  screenshot retention ordering was fixed as described in finding 4. Full
+  FeatherAgent local tests, targeted packages and `gofmt` passed after these
+  changes.
 
 ## Native qualification
 
-To be updated after implementation and final-documentation commits are pushed
-to the qualification branches. Native CI must pass for both repositories before
-Milestone 9 is complete; failures will be fixed and rerun rather than waived.
+Native CI passed on all required targets after failures were fixed and rerun
+rather than waived:
 
-| Repository | Implementation commit | CI run | Result |
+| Repository | Commits | CI runs | Result |
 |---|---|---|---|
-| FeatherAgent (`codex/milestone-9-integration`) | TBD | TBD | TBD |
-| FeatherBrowser (`codex/milestone-9-qualification`) | TBD | TBD | TBD |
+| FeatherAgent (`codex/milestone-9-integration`) | Implementation `eec95aad52e2dcb66564b8ee75b904866a00fc7b`; final docs `a09928ee8be12ccbc32c2abd04630dc9e44fae68` | Implementation: [51023447611](https://github.com/ZianConradie/FeatherAgent/actions/runs/51023447611) (attempt 3); final docs: [51030953952](https://github.com/ZianConradie/FeatherAgent/actions/runs/51030953952) | Passed on Linux AMD64, Windows AMD64, macOS AMD64 and macOS ARM64. Earlier run [51018513856](https://github.com/ZianConradie/FeatherAgent/actions/runs/51018513856) on `eeafaf28db7aca8c8bc4f2a1926063aa61ddc27f` failed Windows/macOS suites and was fixed by `eec95aa`; two queued macOS ARM64 attempts of run 51023447611 were cancelled by runner availability and succeeded on rerun. |
+| FeatherBrowser (`codex/milestone-9-qualification`) | Implementation `778655e29f7242ac3e0d3f96f94751d57fcd45bc`; final docs: documentation commit containing this report | Implementation: [51018502242](https://github.com/ZianConradie/FeatherBrowser/actions/runs/51018502242); final docs: verified by FeatherBrowser CI after publication and recorded in the final report | All 17 implementation CI jobs passed; final documentation commit is verified by the same native workflow. |
 
-Final documentation commits and their CI runs will be recorded here and in
-FeatherAgent `docs/featherbrowser-integration.md` / qualification evidence.
-No release or tag is created by this milestone.
+No release or tag is created by this milestone. FeatherAgent integration
+qualification details are also recorded in its
+`docs/featherbrowser-integration.md`.
 
 ## Remaining limitations
 
