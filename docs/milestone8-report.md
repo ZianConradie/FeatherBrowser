@@ -119,7 +119,31 @@ tag is created.
 
 ## Native qualification
 
-Pending the implementation and final documentation CI runs.
+Implementation commit `8a2ec4c34f30da03b0a4a3e6c19005234e80fa05`
+passed all 17 jobs in [run 50996809482](https://github.com/ZianConradie/FeatherBrowser/actions/runs/50996809482).
+
+| Native runner | Format, modules, vet, build, tests | Race | HTTP/MCP | Chromium | Archive |
+|---|---|---|---|---|---|
+| Ubuntu latest | Pass | Pass | Pass | Pass | Pass |
+| Windows latest | Pass | Pass | Pass | Pass | Pass |
+| macOS 15 Intel | Pass | Pass | Pass | Pass | Pass |
+
+Ubuntu vulnerability scanning and benchmark evidence jobs passed. The
+benchmark job uploads raw smoke results and environment information. Each
+native archive was built, extracted and smoke-tested on its own runner.
+Downloaded archives also passed checksum, embedded commit and binary-digest
+verification locally. Archive SHA-256 values from that run
+
+| Platform | SHA-256 |
+|---|---|
+| Linux amd64 | `24d1cdae1b24dadafdb2c674c1534d7c62a56be9876c33aa6e6c1a7df31063ae` |
+| Windows amd64 | `edb045898c49057bea5a8c4915b5048447fada11993d3635f769e7b0d8f68722` |
+| macOS Intel | `53634453a9977c10cfe78a449b473bdeb74c504ca6c6f95ef66b45786bdd61d1` |
+
+The final documentation commit is checked by its own push run. Its SHA is
+`git log -1 --format=%H -- docs/milestone8-report.md`. Find the matching
+head SHA in the [qualification branch runs](https://github.com/ZianConradie/FeatherBrowser/actions/workflows/ci.yml?query=branch%3Acodex%2Fmilestone-8-qualification).
+The final run must pass before qualification is complete.
 
 ## Remaining limitations
 
