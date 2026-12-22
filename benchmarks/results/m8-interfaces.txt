@@ -1,0 +1,16 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkQualificationHTTP-4   	    4392	     53235 ns/op	   11448 B/op	     121 allocs/op
+BenchmarkQualificationHTTP-4   	    2248	     97236 ns/op	   11835 B/op	     123 allocs/op
+BenchmarkQualificationHTTP-4   	    3150	     64890 ns/op	   11589 B/op	     122 allocs/op
+BenchmarkQualificationHTTP-4   	    3800	     74985 ns/op	   11596 B/op	     122 allocs/op
+BenchmarkQualificationHTTP-4   	    3998	     51560 ns/op	   11397 B/op	     121 allocs/op
+BenchmarkQualificationMCP-4    	    8554	     26809 ns/op	    8573 B/op	      73 allocs/op
+BenchmarkQualificationMCP-4    	    9111	     30546 ns/op	    8568 B/op	      73 allocs/op
+BenchmarkQualificationMCP-4    	    7836	     28374 ns/op	    8565 B/op	      73 allocs/op
+BenchmarkQualificationMCP-4    	    8433	     28838 ns/op	    8575 B/op	      73 allocs/op
+BenchmarkQualificationMCP-4    	   10000	     27908 ns/op	    8569 B/op	      73 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	3.326s

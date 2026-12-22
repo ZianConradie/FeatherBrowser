@@ -107,3 +107,28 @@ not a statistically meaningful comparison. The first result filename says
 foundation although its contents include extraction. The environment file
 does not capture the dirty tree or establish the exact source snapshot.
 Fixture assertions assess retained and excluded text separately from timings.
+
+## Milestone 8 qualification
+
+Use `GOMAXPROCS=4 go test ./internal/extract ./internal/search -run '^$'
+-bench '^BenchmarkQualification' -benchmem -benchtime=200ms -count=5` for
+the extraction and cache comparison. The raw baseline was collected with the
+same harness on the qualified base and the raw after results on the changed
+tree. To reproduce the baseline, export the base with `git archive` into a
+separate temporary directory and copy the qualification benchmark files into
+their matching package directories. Do not change the working checkout.
+Use `scripts/summarize-qualification-benchmarks.py BEFORE AFTER` for medians.
+
+Run `go test ./internal/search -run '^$' -bench '^BenchmarkQualificationSearchModes$'
+-benchmem -benchtime=100x -count=3` for cache modes. A reopened store is opened
+before timing. HTTP benchmarks include loopback transport; MCP discovery
+benchmarks include a new in-process stdio adapter per operation. Browser and
+crawl benchmarks are documented in [benchmarks](../benchmarks/README.md).
+
+For tokenizer counts, set `FEATHERBROWSER_QUALITY_EXPORT` to a temporary
+JSON file path when running `TestQualificationExtractionQuality`, then run
+`python scripts/benchmark-token-counts.py PATH` with tiktoken 0.14.0 installed.
+This optional tool may fetch encoding data. The production product uses
+Unicode code points. Use `-memprofile` and `go tool pprof -alloc_space`
+for heap allocation profiles. Record profiling failures and environment limits.
+See [Milestone 8 evidence](milestone8-report.md) for results and caveats.

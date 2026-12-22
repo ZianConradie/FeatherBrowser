@@ -1,0 +1,4 @@
+{"encoding": "cl100k_base", "name": "article.html", "output_chars": 676, "output_tokens": 151, "source_chars": 1817, "source_tokens": 499}
+{"encoding": "cl100k_base", "name": "docs.html", "output_chars": 985, "output_tokens": 214, "source_chars": 1638, "source_tokens": 447}
+{"encoding": "cl100k_base", "name": "forum.html", "output_chars": 315, "output_tokens": 62, "source_chars": 1006, "source_tokens": 274}
+{"encoding": "cl100k_base", "name": "complex.html", "output_chars": 408, "output_tokens": 163, "source_chars": 1173, "source_tokens": 425}

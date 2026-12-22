@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 )
@@ -97,7 +98,7 @@ func analyzeHTML(parsed *Parsed) htmlSignals {
 		}
 	}
 	text := iterativeText(parsed.HTML.Root)
-	signals.textChars = len([]rune(strings.TrimSpace(text)))
+	signals.textChars = runeLen(strings.TrimSpace(text))
 	return signals
 }
 
@@ -301,7 +302,7 @@ func containerStats(root *html.Node) (text, linked, paragraphs, headings, code, 
 		node := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
 		if node.Type == html.TextNode {
-			text += len([]rune(node.Data))
+			text += runeLen(node.Data)
 		}
 		if node.Type == html.ElementNode {
 			tag := strings.ToLower(node.Data)
@@ -317,7 +318,7 @@ func containerStats(root *html.Node) (text, linked, paragraphs, headings, code, 
 			case "ul", "ol":
 				lists++
 			case "a":
-				linked += len([]rune(iterativeText(node)))
+				linked += iterativeTextRuneCount(node)
 			}
 		}
 		for child := node.LastChild; child != nil; child = child.PrevSibling {
@@ -524,4 +525,33 @@ func (s GenericStrategy) Extract(ctx context.Context, parsed *Parsed, options Ex
 		return fallbackBody(ctx, parsed, options, true)
 	}
 	return appendExternalOverrides(ctx, blocks, parsed, container, options)
+}
+
+// Count the same text as iterativeText without constructing a string for each
+// link. Invalid UTF-8 can span node boundaries, so use the concatenating path
+// in that uncommon case to preserve its exact rune count.
+func iterativeTextRuneCount(root *html.Node) int {
+	var local [32]*html.Node
+	stack := append(local[:0], root)
+	total := 0
+	for len(stack) > 0 {
+		node := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if node.Type == html.TextNode {
+			if !utf8.ValidString(node.Data) {
+				return runeLen(iterativeText(root))
+			}
+			total += runeLen(node.Data)
+		}
+		for child := node.LastChild; child != nil; child = child.PrevSibling {
+			if child.Type == html.ElementNode {
+				switch strings.ToLower(child.Data) {
+				case "script", "style", "noscript", "template":
+					continue
+				}
+			}
+			stack = append(stack, child)
+		}
+	}
+	return total
 }

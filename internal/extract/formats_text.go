@@ -27,7 +27,7 @@ func (TextParser) Parse(ctx context.Context, input ParseInput) (*Parsed, error) 
 	title := ""
 	if len(blocks) > 0 {
 		first := strings.TrimSpace(blocks[0].Text)
-		if len([]rune(first)) <= 120 && first != "" && !strings.ContainsAny(first, "。！？.!?") {
+		if runeLen(first) <= 120 && first != "" && !strings.ContainsAny(first, "。！？.!?") {
 			title = first
 		}
 	}

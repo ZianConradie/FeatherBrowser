@@ -1,0 +1,14 @@
+=== RUN   TestQualificationExtractionQuality
+    qualification_quality_test.go:47: article.html source_chars=1817 output_chars=676 retained=3/3 removed=3/3 sha256=46a5e7b29aded6edb5b06b444dab06177081f14814cbf0b89bf0f17546a0a27d
+    qualification_quality_test.go:47: docs.html source_chars=1638 output_chars=985 retained=3/3 removed=3/3 sha256=c6469cc65a14ee929134fd590342f2021233c9a19cf10ee1609523d3a46757e0
+    qualification_quality_test.go:47: forum.html source_chars=1006 output_chars=315 retained=2/2 removed=2/2 sha256=c9d905c308f7e7d3acdf13b25a96f1c0ce7c1b44b27b7ed08e40be1354e24702
+    qualification_quality_test.go:47: complex.html source_chars=1173 output_chars=408 retained=3/3 removed=3/3 sha256=9dbdddb73a5f6acd20186bfa706d934ce87f1f55db9880c66fc87674c7f04ba7
+--- PASS: TestQualificationExtractionQuality (0.01s)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	0.020s
+=== RUN   TestQualificationSearchAssessment
+    qualification_quality_test.go:41: query="Go context cancellation" relevant=2/3 first=https://example.org/context duplicates=0
+    qualification_quality_test.go:41: query="SQLite transaction isolation" relevant=1/2 first=https://example.org/transactions duplicates=0
+--- PASS: TestQualificationSearchAssessment (0.00s)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.010s

@@ -1,0 +1,17 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/benchmarks
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkExtractCorpusFormats/html-8         	       3	   1465313 ns/op	  113613 B/op	    1055 allocs/op
+BenchmarkExtractCorpusFormats/markdown-8     	       3	    269821 ns/op	   30816 B/op	     136 allocs/op
+BenchmarkExtractCorpusFormats/text-8         	       3	     92894 ns/op	   16522 B/op	      56 allocs/op
+BenchmarkExtractCorpusFormats/json-8         	       3	    185309 ns/op	   40288 B/op	     184 allocs/op
+BenchmarkExtractCorpusFormats/xml-8          	       3	    235837 ns/op	   23034 B/op	     279 allocs/op
+BenchmarkExtractCorpusFormats/csv-8          	       3	     90562 ns/op	   20824 B/op	      94 allocs/op
+BenchmarkExtractCorpusFormats/docx-8         	       3	   1120010 ns/op	   79626 B/op	    1083 allocs/op
+BenchmarkExtractCorpusFormats/pptx-8         	       3	    692241 ns/op	   65877 B/op	    1048 allocs/op
+BenchmarkExtractCorpusFormats/pdf-8          	       3	    886857 ns/op	  196304 B/op	    1003 allocs/op
+BenchmarkValidateURL-8                       	       3	     19141 ns/op	     288 B/op	       2 allocs/op
+BenchmarkLocalHTTPGet-8                      	       3	    617759 ns/op	   41434 B/op	     143 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/benchmarks	0.084s

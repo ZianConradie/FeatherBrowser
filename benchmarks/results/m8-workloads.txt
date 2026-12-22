@@ -1,0 +1,48 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/storage
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkStoreSearch-4   	       3	   1413999 ns/op	    3349 B/op	      64 allocs/op
+BenchmarkStoreSearch-4   	       3	    628038 ns/op	    3360 B/op	      64 allocs/op
+BenchmarkStoreSearch-4   	       3	   1226060 ns/op	    3344 B/op	      64 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.581s
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/crawl
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkCrawlLocal-4   	       3	   1108977 ns/op	  157837 B/op	     915 allocs/op
+BenchmarkCrawlLocal-4   	       3	    998346 ns/op	  144354 B/op	     909 allocs/op
+BenchmarkCrawlLocal-4   	       3	   1641524 ns/op	  179282 B/op	     909 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.035s
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/browser
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkBrowser/http/cold-open-close-4         	       3	      6843 ns/op	     904 B/op	       6 allocs/op
+BenchmarkBrowser/http/cold-open-close-4         	       3	      7799 ns/op	     904 B/op	       6 allocs/op
+BenchmarkBrowser/http/cold-open-close-4         	       3	      6619 ns/op	     904 B/op	       6 allocs/op
+BenchmarkBrowser/http/warm-navigation-4         	       3	    243752 ns/op	        38.00 text-chars/op	   38029 B/op	     312 allocs/op
+BenchmarkBrowser/http/warm-navigation-4         	       3	    385447 ns/op	        38.00 text-chars/op	   38797 B/op	     311 allocs/op
+BenchmarkBrowser/http/warm-navigation-4         	       3	    340164 ns/op	        38.00 text-chars/op	   48629 B/op	     307 allocs/op
+BenchmarkBrowser/http/link-interaction-4        	       3	    298316 ns/op	   46642 B/op	     299 allocs/op
+BenchmarkBrowser/http/link-interaction-4        	       3	    347713 ns/op	   35352 B/op	     294 allocs/op
+BenchmarkBrowser/http/link-interaction-4        	       3	    451745 ns/op	   24754 B/op	     297 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.039s
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkBrowserPublic/http/session-create-close-4         	       3	     12189 ns/op	    1917 B/op	      20 allocs/op
+BenchmarkBrowserPublic/http/session-create-close-4         	       3	     20364 ns/op	    1922 B/op	      20 allocs/op
+BenchmarkBrowserPublic/http/session-create-close-4         	       3	      9000 ns/op	    1917 B/op	      20 allocs/op
+BenchmarkBrowserPublic/http/navigate-extract-4             	       3	   1108090 ns/op	   89440 B/op	     397 allocs/op
+BenchmarkBrowserPublic/http/navigate-extract-4             	       3	    915026 ns/op	   89682 B/op	     400 allocs/op
+BenchmarkBrowserPublic/http/navigate-extract-4             	       3	    532640 ns/op	   89682 B/op	     400 allocs/op
+BenchmarkBrowserPublic/http/four-concurrent-sessions-4     	       3	   1947268 ns/op	  366525 B/op	    1716 allocs/op
+BenchmarkBrowserPublic/http/four-concurrent-sessions-4     	       3	   2882475 ns/op	  369840 B/op	    1726 allocs/op
+BenchmarkBrowserPublic/http/four-concurrent-sessions-4     	       3	   1917859 ns/op	  368197 B/op	    1724 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.072s

@@ -1,0 +1,6 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/extract
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkQualificationExtraction/article.html-2         	    4645	    502319 ns/op	   3.63 MB/s	   80577 B/op	     845 allocs/op
+PASS

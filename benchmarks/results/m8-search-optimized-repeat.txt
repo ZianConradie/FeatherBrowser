@@ -1,0 +1,16 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/search
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkQualificationCacheHit-4   	  228301	      2674 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  262584	      2072 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  289202	      2036 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  314064	      2403 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  246554	      2727 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationRanking-4    	    1101	    498836 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	    1081	    546807 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	    1137	    630587 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	    1052	    491941 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	    1057	    530734 ns/op	  110544 B/op	    1681 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	8.009s

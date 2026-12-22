@@ -1,0 +1,10 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/crawl
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkCrawlLocal-8   	     690	   1782501 ns/op	  134415 B/op	     817 allocs/op
+PASS
+child_user_seconds=2.616028
+child_system_seconds=1.045379
+child_maxrss_native_units=23008
+phase=startup samples=24 peak_summed_rss_KiB=22940

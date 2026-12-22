@@ -1,0 +1,12 @@
+=== RUN   TestBrowserResourceProbe
+PROBE_PHASE idle
+PROBE_PHASE active
+PROBE_PHASE done
+--- PASS: TestBrowserResourceProbe (3.00s)
+PASS
+child_user_seconds=1.520654
+child_system_seconds=0.584898
+child_maxrss_native_units=19824
+phase=active samples=20 peak_summed_rss_KiB=20464
+phase=idle samples=12 peak_summed_rss_KiB=17732
+phase=startup samples=1 peak_summed_rss_KiB=15060

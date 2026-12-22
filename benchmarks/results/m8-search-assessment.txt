@@ -1,0 +1,9 @@
+=== RUN   TestQualificationSearchAssessment
+    qualification_quality_test.go:42: query="Go context cancellation" relevant=2/3 first=https://example.org/context duplicates=0
+    qualification_quality_test.go:42: query="SQLite transaction isolation" relevant=1/2 first=https://example.org/transactions duplicates=0
+--- PASS: TestQualificationSearchAssessment (0.00s)
+=== RUN   TestQualificationProviderReliability
+    qualification_quality_test.go:58: fixture: one provider succeeded, one rate-limited; retrieval timestamp available, source publication freshness unknown
+--- PASS: TestQualificationProviderReliability (0.00s)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.009s

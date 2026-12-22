@@ -1,0 +1,116 @@
+### bash -c test -z "$(gofmt -l $(git ls-files "*.go") internal/extract/qualification*go internal/extract/rune_count_test.go internal/search/qualification*go pkg/featherbrowser/interfaces/qualification*go)"
+PASS
+### go mod verify
+all modules verified
+PASS
+### go vet ./...
+PASS
+### go build ./...
+PASS
+### go test -count=1 ./...
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	1.121s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.039s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.025s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.417s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	1.710s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.303s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.706s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.087s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.550s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.632s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	2.761s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.253s
+PASS
+### go test -race -count=1 ./...
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	10.379s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	1.187s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	1.131s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	1.583s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	5.275s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	3.000s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	6.153s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	1.842s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	7.167s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	8.381s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	6.274s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	5.374s
+PASS
+### go test -race -count=5 ./internal/search ./internal/storage ./internal/crawl -run Test(CacheCopiesAreIsolatedConcurrent|ConcurrentQuotaAndRevisionRetention|PauseCancelAndConcurrency|EngineCancellationAndDeadline|DiskCacheConcurrentAccess)$
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	2.049s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	10.987s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	1.124s
+PASS
+### go test ./internal/extract -run ^$ -fuzz ^FuzzHTMLPipeline$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/503 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 230/503 completed
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	2.060s
+PASS
+### go test ./internal/extract -run ^$ -fuzz ^FuzzJSONParser$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/259 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 221/259 completed
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	2.055s
+PASS
+### go test ./internal/extract -run ^$ -fuzz ^FuzzPDFParser$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/7 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 7/7 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 2937 (979/sec), new interesting: 0 (total: 7)
+fuzz: elapsed: 3s, execs: 2937 (0/sec), new interesting: 0 (total: 7)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	3.045s
+PASS
+### go test ./internal/search -run ^$ -fuzz ^FuzzAggregateResults$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/211 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 154/211 completed
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	2.112s
+PASS
+### go test ./internal/search -run ^$ -fuzz ^FuzzCanonicalizeURL$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/235 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 114/235 completed
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	2.091s
+PASS
+### go test ./internal/crawl -run ^$ -fuzz ^FuzzNormalize$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/144 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 144/144 completed, now fuzzing with 2 workers
+fuzz: elapsed: 2s, execs: 2117 (1021/sec), new interesting: 3 (total: 147)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	2.117s
+PASS
+### go test ./internal/crawl -run ^$ -fuzz ^FuzzRobotsPath$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/28 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 28/28 completed, now fuzzing with 2 workers
+fuzz: elapsed: 2s, execs: 5333 (2592/sec), new interesting: 3 (total: 31)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	2.091s
+PASS
+### go test ./internal/storage -run ^$ -fuzz ^FuzzUnpack$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/107 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 107/107 completed, now fuzzing with 2 workers
+fuzz: elapsed: 2s, execs: 2920 (1252/sec), new interesting: 1 (total: 108)
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	2.379s
+PASS
+### go test ./pkg/featherbrowser/interfaces -run ^$ -fuzz ^FuzzDecodeObject$ -fuzztime=2s -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/126 completed
+fuzz: elapsed: 2s, gathering baseline coverage: 101/126 completed
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	2.045s
+PASS
+### env GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./...
+PASS
+### env GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build ./...
+PASS
+### env GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build ./...
+PASS
+### env GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build ./...
+PASS
+### go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+No vulnerabilities found.
+PASS
+### git diff --check
+PASS

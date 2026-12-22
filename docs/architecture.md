@@ -405,3 +405,13 @@ callers cannot choose executable or profile paths. MCP uses newline-delimited
 JSON-RPC over stdio, with per-call cancellation and bounded concurrency and
 invocation rate. The Go batch helper preserves input order and reports
 per-item errors with optional serialized progress. See [interfaces](interfaces.md).
+
+## Measured optimization
+
+HTML link statistics count Unicode text without materializing each link's
+text. The fallback preserves behavior for invalid UTF-8. Search cache entries
+remain immutable and callers receive independent copies, cloned outside the
+cache lock. Character budgeting stays in the extraction pipeline. The
+`internal/optimize` package remains an extension point. See the
+[qualification report](milestone8-report.md) and
+[benchmark methodology](benchmark-methodology.md).

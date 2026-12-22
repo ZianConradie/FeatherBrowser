@@ -70,3 +70,11 @@ Milestone 6 reuses the existing BSD-3-Clause `golang.org/x/net` dependency
 for HTML tokenization and public-suffix domain boundaries. Robots and sitemap
 handling use the Go standard library and project code. No dependencies were
 added for crawling. Existing license copies and attribution remain applicable.
+
+## Benchmark-only tokenizer
+
+The optional `scripts/benchmark-token-counts.py` uses Python tiktoken
+0.14.0 (MIT, [license](licenses/tiktoken-0.14.0-LICENSE)). It is not linked
+into the Go product or required for normal operation. Its encoding data may
+be downloaded and cached by tiktoken on first use. Production budgets remain
+Unicode character counts.

@@ -1,0 +1,41 @@
+Final verification, Linux amd64
+go version go1.27.5-X:nodwarf5 linux/amd64
+### go mod verify
+all modules verified
+### go vet
+### go build
+### full tests
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	1.607s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	0.062s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	0.059s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	0.463s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	4.886s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	1.363s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	4.760s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	0.128s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	0.909s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	0.872s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	2.828s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	0.536s
+### race tests
+ok  	github.com/ZianConradie/FeatherBrowser/cmd/featherbrowser	12.938s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	1.220s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/config	1.112s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/crawl	1.600s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	28.903s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/network	3.099s
+?   	github.com/ZianConradie/FeatherBrowser/internal/optimize	[no test files]
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	6.618s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/security	1.848s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/storage	9.796s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	10.467s
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser/interfaces	6.857s
+ok  	github.com/ZianConradie/FeatherBrowser/tests	6.269s
+### CI toolchain quality gates
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	2.249s
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	0.014s
+### distribution
+Verified featherbrowser-qualification-linux-amd64.zip sha256=b6a33c6f015193898adac350bc62d599febf79b361e7d1bffa7c9f0b5e6d7d53 platform=Linux-7.3.8-arch1-1-x86_64-with-glibc2.44
+### diff
+PASS

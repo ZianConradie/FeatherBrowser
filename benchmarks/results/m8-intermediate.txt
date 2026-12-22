@@ -1,0 +1,52 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/extract
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkQualificationContainerStats/ascii-4         	    1462	    177557 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/ascii-4         	    1362	    182898 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/ascii-4         	    1383	    271019 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/ascii-4         	     956	    250791 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/ascii-4         	    1002	    257720 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/unicode-4       	     862	    333168 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/unicode-4       	     676	    308088 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/unicode-4       	     812	    276758 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/unicode-4       	     728	    313795 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationContainerStats/unicode-4       	     633	    407138 ns/op	   16752 B/op	     264 allocs/op
+BenchmarkQualificationExtraction/article.html-4      	     458	    618444 ns/op	   2.94 MB/s	   80518 B/op	     847 allocs/op
+BenchmarkQualificationExtraction/article.html-4      	     327	    744921 ns/op	   2.44 MB/s	   81055 B/op	     847 allocs/op
+BenchmarkQualificationExtraction/article.html-4      	     366	    941001 ns/op	   1.94 MB/s	   80641 B/op	     847 allocs/op
+BenchmarkQualificationExtraction/article.html-4      	     250	    839489 ns/op	   2.17 MB/s	   81220 B/op	     847 allocs/op
+BenchmarkQualificationExtraction/article.html-4      	     408	    567862 ns/op	   3.21 MB/s	   81031 B/op	     847 allocs/op
+BenchmarkQualificationExtraction/docs.html-4         	     328	    614229 ns/op	   2.67 MB/s	   88181 B/op	     788 allocs/op
+BenchmarkQualificationExtraction/docs.html-4         	     578	    403626 ns/op	   4.06 MB/s	   88060 B/op	     788 allocs/op
+BenchmarkQualificationExtraction/docs.html-4         	     334	    732547 ns/op	   2.24 MB/s	   88385 B/op	     788 allocs/op
+BenchmarkQualificationExtraction/docs.html-4         	     448	    780205 ns/op	   2.10 MB/s	   88323 B/op	     788 allocs/op
+BenchmarkQualificationExtraction/docs.html-4         	     202	   1180755 ns/op	   1.39 MB/s	   88635 B/op	     788 allocs/op
+BenchmarkQualificationExtraction/forum.html-4        	     325	    762484 ns/op	   1.32 MB/s	   56640 B/op	     516 allocs/op
+BenchmarkQualificationExtraction/forum.html-4        	     453	    579195 ns/op	   1.74 MB/s	   56512 B/op	     516 allocs/op
+BenchmarkQualificationExtraction/forum.html-4        	     420	    773310 ns/op	   1.30 MB/s	   56584 B/op	     516 allocs/op
+BenchmarkQualificationExtraction/forum.html-4        	     654	    440391 ns/op	   2.28 MB/s	   56405 B/op	     516 allocs/op
+BenchmarkQualificationExtraction/forum.html-4        	     728	    374485 ns/op	   2.69 MB/s	   55967 B/op	     516 allocs/op
+BenchmarkQualificationExtraction/complex.html-4      	     271	    918810 ns/op	   1.49 MB/s	   67052 B/op	     723 allocs/op
+BenchmarkQualificationExtraction/complex.html-4      	     237	   1013904 ns/op	   1.35 MB/s	   66719 B/op	     723 allocs/op
+BenchmarkQualificationExtraction/complex.html-4      	     306	    671982 ns/op	   2.04 MB/s	   66578 B/op	     723 allocs/op
+BenchmarkQualificationExtraction/complex.html-4      	     362	    623470 ns/op	   2.20 MB/s	   66605 B/op	     723 allocs/op
+BenchmarkQualificationExtraction/complex.html-4      	     400	    651043 ns/op	   2.10 MB/s	   66649 B/op	     723 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/extract	11.555s
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/search
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkQualificationCacheHit-4   	  115682	      2056 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  118555	      1983 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  107607	      1928 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	  129486	      2160 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationCacheHit-4   	   97242	      2477 ns/op	    2944 B/op	      21 allocs/op
+BenchmarkQualificationRanking-4    	     433	    590365 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	     397	    595478 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	     513	    466215 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	     465	    503635 ns/op	  110544 B/op	    1681 allocs/op
+BenchmarkQualificationRanking-4    	     420	    487513 ns/op	  110544 B/op	    1681 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/search	3.609s

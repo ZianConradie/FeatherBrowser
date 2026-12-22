@@ -86,3 +86,9 @@ tier. Use `--engine chromium` with an installed sandbox-capable Chromium for
 JavaScript, screenshots and interactive sessions. See the
 [browser guide](docs/browser-usage.md) and [Milestone 5 report](docs/milestone5-report.md)
 for security boundaries and current qualification status.
+
+### Optimization qualification
+
+Milestone 8 measurements, quality gates, native CI evidence and remaining
+limitations are recorded in the [qualification report](docs/milestone8-report.md).
+See the [benchmark methodology](docs/benchmark-methodology.md) for reproduction.

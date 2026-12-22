@@ -23,15 +23,17 @@ func newResponseCache() *responseCache {
 
 func (c *responseCache) get(key string, now time.Time) (Response, bool) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	entry, ok := c.entries[key]
+	if ok && !now.Before(entry.expiresAt) {
+		delete(c.entries, key)
+		ok = false
+	}
+	c.mu.Unlock()
 	if !ok {
 		return Response{}, false
 	}
-	if !now.Before(entry.expiresAt) {
-		delete(c.entries, key)
-		return Response{}, false
-	}
+	// Entries are immutable after insertion. Clone outside the lock so independent
+	// readers do not serialize their allocations.
 	return cloneResponse(entry.response), true
 }
 
@@ -39,26 +41,25 @@ func (c *responseCache) put(key string, response Response, now time.Time, ttl ti
 	if ttl <= 0 {
 		return
 	}
+	entry := cacheEntry{response: cloneResponse(response), expiresAt: now.Add(ttl)}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if len(c.entries) >= maxCacheEntries {
+	_, replacing := c.entries[key]
+	if !replacing && len(c.entries) >= maxCacheEntries {
 		var oldestKey string
 		var oldestExpiry time.Time
-		for entryKey, entry := range c.entries {
-			if oldestKey == "" || entry.expiresAt.Before(oldestExpiry) ||
-				(entry.expiresAt.Equal(oldestExpiry) && entryKey < oldestKey) {
+		for entryKey, candidate := range c.entries {
+			if oldestKey == "" || candidate.expiresAt.Before(oldestExpiry) ||
+				(candidate.expiresAt.Equal(oldestExpiry) && entryKey < oldestKey) {
 				oldestKey = entryKey
-				oldestExpiry = entry.expiresAt
+				oldestExpiry = candidate.expiresAt
 			}
 		}
 		if oldestKey != "" {
 			delete(c.entries, oldestKey)
 		}
 	}
-	c.entries[key] = cacheEntry{
-		response:  cloneResponse(response),
-		expiresAt: now.Add(ttl),
-	}
+	c.entries[key] = entry
 }
 
 func cloneResponse(response Response) Response {

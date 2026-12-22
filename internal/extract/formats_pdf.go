@@ -107,7 +107,7 @@ func (PDFParser) Parse(ctx context.Context, input ParseInput) (parsed *Parsed, e
 				}
 			}
 		}
-		if totalChars+len([]rune(text)) > maxPDFChars {
+		if totalChars+runeLen(text) > maxPDFChars {
 			remaining := maxPDFChars - totalChars
 			if remaining > 0 {
 				text = truncateRunes(text, remaining)
@@ -118,7 +118,7 @@ func (PDFParser) Parse(ctx context.Context, input ParseInput) (parsed *Parsed, e
 			break
 		}
 		pages = append(pages, extractedPage{page, text})
-		totalChars += len([]rune(text))
+		totalChars += runeLen(text)
 	}
 
 	var blocks []Block

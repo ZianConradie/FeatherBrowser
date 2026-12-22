@@ -1,0 +1,24 @@
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/internal/browser
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkBrowser/http/cold-open-close-2         	       1	    205754 ns/op	    1208 B/op	       9 allocs/op
+BenchmarkBrowser/http/warm-navigation-2         	       1	   2440354 ns/op	        38.00 text-chars/op	  185864 B/op	     579 allocs/op
+BenchmarkBrowser/http/link-interaction-2        	       1	    884281 ns/op	   28496 B/op	     315 allocs/op
+BenchmarkBrowser/chromium/cold-open-close-2     	       1	1014292824 ns/op	 2602216 B/op	   13864 allocs/op
+BenchmarkBrowser/chromium/warm-navigation-2     	       1	 371703258 ns/op	        54.00 text-chars/op	 2440064 B/op	   15122 allocs/op
+BenchmarkBrowser/chromium/link-interaction-2    	       1	1163433463 ns/op	 2761488 B/op	   14793 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/internal/browser	3.487s
+goos: linux
+goarch: amd64
+pkg: github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser
+cpu: 13th Gen Intel(R) Core(TM) i3-1315U
+BenchmarkBrowserPublic/http/session-create-close-2         	       1	     70124 ns/op	    2120 B/op	      22 allocs/op
+BenchmarkBrowserPublic/http/navigate-extract-2             	       1	   3855523 ns/op	 1307512 B/op	     900 allocs/op
+BenchmarkBrowserPublic/http/four-concurrent-sessions-2     	       1	   3498715 ns/op	  374480 B/op	    1735 allocs/op
+BenchmarkBrowserPublic/chromium/session-create-close-2     	       1	 875448603 ns/op	 2588960 B/op	   13845 allocs/op
+BenchmarkBrowserPublic/chromium/navigate-extract-2         	       1	 279052503 ns/op	 2287528 B/op	   13760 allocs/op
+BenchmarkBrowserPublic/chromium/four-concurrent-sessions-2 	       1	3589995187 ns/op	10715328 B/op	   54662 allocs/op
+PASS
+ok  	github.com/ZianConradie/FeatherBrowser/pkg/featherbrowser	5.529s

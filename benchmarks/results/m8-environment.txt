@@ -1,0 +1,15 @@
+Tue Dec 22 06:53:44 UTC 2026
+70110837426abb62be10f3ff13f29ef79593b41b
+go version go1.27.5-X:nodwarf5 linux/amd64
+linux
+amd64
+1
+v1
+Linux zian-laptop 7.3.8-arch1-1 #1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:27 +0000 x86_64 GNU/Linux
+CPU(s):                                  8
+Model name:                              13th Gen Intel(R) Core(TM) i3-1315U
+CPU(s) scaling MHz:                      22%
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       8.5Gi       311Mi       1.5Gi       8.0Gi       6.7Gi
+Swap:             0B          0B          0B
+GOMAXPROCS=4; working tree contains benchmark harness only
